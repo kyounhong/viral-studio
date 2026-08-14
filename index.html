@@ -1087,39 +1087,73 @@ ${pkg.script.map(s=>`씬${s.n}: ${s.beat} (약 ${s.durSec}초) — 목표: ${s.g
 const PRICE = {
   usdKrw: 1400,
   chat:{in:0.15/1e6, out:0.60/1e6},           // gpt-4o-mini
-  image:{'1024x1024':0.040,'1792x1024':0.080,'1024x1792':0.080}, // dall-e-3 standard
+  image:{ square:{low:0.011, medium:0.042}, wide:{low:0.016, medium:0.063} }, // gpt-image-1
   tts: 15/1e6                                   // tts-1, 문자당
 };
-function imageSizeFor(pkg, mode){
-  if(mode==='square') return '1024x1024';
-  return pkg.isShort ? '1024x1792' : '1792x1024';
+/* 모델마다 허용하는 크기가 달라 방향(orientation)으로 관리한다 */
+const IMG_SIZES = {
+  'gpt-image-1':{square:'1024x1024', landscape:'1536x1024', portrait:'1024x1536'},
+  'dall-e-3'   :{square:'1024x1024', landscape:'1792x1024', portrait:'1024x1792'}
+};
+function imageOrient(pkg, mode){
+  if(mode==='square') return 'square';
+  return pkg.isShort ? 'portrait' : 'landscape';
 }
+function imageSizeFor(pkg, mode, model){
+  return IMG_SIZES[model||'gpt-image-1'][imageOrient(pkg,mode)];
+}
+function imagePriceKey(mode){ return mode==='square'?'square':'wide'; }
 /* 이미지·음성 생성은 OpenAI 전용. Gemini 키로는 대본만 가능하다. */
 function mediaAvailable(){ return !!STATE.aiKey && STATE.aiProvider==='openai'; }
 function autoDefaults(pkg){
   const media=mediaAvailable();
   return { script:true, images:media, audio:media, subtitle:true, bundle:true,
-           imageCount:Math.min(pkg.sceneCount,5), imageMode:'aspect', voice:'nova' };
+           imageCount:Math.min(pkg.sceneCount,5), imageMode:'aspect', imageQuality:'medium', voice:'nova' };
+}
+function unitImagePrice(o){
+  return PRICE.image[imagePriceKey(o.imageMode)][o.imageQuality||'medium'];
 }
 function estimateCost(pkg, o){
   let usd=0; const b={};
   if(o.script){ b.script = 1500*PRICE.chat.in + 3000*PRICE.chat.out; usd+=b.script; }
-  if(o.images){ b.images = o.imageCount * PRICE.image[imageSizeFor(pkg,o.imageMode)]; usd+=b.images; }
+  if(o.images){ b.images = o.imageCount * unitImagePrice(o); usd+=b.images; }
   if(o.audio){ const chars=pkg.narration.plain.length; b.audio = chars*PRICE.tts; usd+=b.audio; }
   return { usd, krw:Math.round(usd*PRICE.usdKrw), breakdown:b };
 }
 function krw(usd){ return Math.round(usd*PRICE.usdKrw).toLocaleString(); }
 
-async function openaiImage(prompt, size){
+async function callImageApi(body){
   const r = await fetch('https://api.openai.com/v1/images/generations',{
     method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+STATE.aiKey},
-    body:JSON.stringify({ model:'dall-e-3', prompt, n:1, size, quality:'standard', response_format:'b64_json' })
+    body:JSON.stringify(body)
   });
   const j = await r.json();
-  if(j.error) throw new Error(j.error.message);
-  const b64 = j.data && j.data[0] && j.data[0].b64_json;
-  if(!b64) throw new Error('이미지 응답이 비어 있습니다');
-  return b64;
+  if(j.error) throw new Error(j.error.message||'이미지 생성 실패');
+  const d = j.data && j.data[0];
+  if(!d) throw new Error('이미지 응답이 비어 있습니다');
+  return d;
+}
+/* gpt-image-1은 base64를 돌려줘 ZIP에 넣을 수 있다.
+   조직 인증이 필요한 계정이면 dall-e-3로 자동 전환하는데, 이때는 URL만 오므로
+   화면 표시는 되지만 묶음 파일에는 포함하지 못한다. */
+async function openaiImage(prompt, pkg, mode, quality){
+  const orient = imageOrient(pkg, mode);
+  try{
+    const d = await callImageApi({ model:'gpt-image-1', prompt, n:1,
+      size:IMG_SIZES['gpt-image-1'][orient], quality:quality||'medium' });
+    if(d.b64_json) return {b64:d.b64_json};
+    if(d.url) return {url:d.url};
+    throw new Error('이미지 데이터를 찾을 수 없습니다');
+  }catch(e){
+    const m=String(e.message||'');
+    const needFallback = /verif|not have access|does not exist|unsupported|unknown parameter|invalid.*model/i.test(m);
+    if(!needFallback) throw e;
+    const d = await callImageApi({ model:'dall-e-3', prompt, n:1,
+      size:IMG_SIZES['dall-e-3'][orient], quality:'standard' });
+    if(d.b64_json) return {b64:d.b64_json, fallback:true};
+    if(d.url) return {url:d.url, fallback:true};
+    throw new Error('이미지 데이터를 찾을 수 없습니다');
+  }
 }
 async function openaiSpeech(text, voice){
   const r = await fetch('https://api.openai.com/v1/audio/speech',{
@@ -1170,7 +1204,16 @@ async function buildBundle(pkg, images, audios){
   zip.file('04_편집순서.txt', editOrderText(pkg, images.length>0, audios.length>0));
   zip.file('05_이미지프롬프트.txt', bulkImagePrompts(pkg));
   zip.file('06_영상생성프롬프트.txt', bulkVideoPrompts(pkg));
-  if(images.length){ const f=zip.folder('images'); images.forEach(im=>f.file(`씬${String(im.n).padStart(2,'0')}.png`, im.bytes)); }
+  const embeddable=images.filter(im=>im.bytes);
+  if(embeddable.length){ const f=zip.folder('images'); embeddable.forEach(im=>f.file(`씬${String(im.n).padStart(2,'0')}.png`, im.bytes)); }
+  const linkOnly=images.filter(im=>im.urlOnly);
+  if(linkOnly.length){
+    zip.file('images_직접저장안내.txt',
+      `아래 이미지는 파일로 내려받지 못해 링크만 남깁니다.\n`+
+      `앱 화면의 이미지에서 마우스 오른쪽 클릭 → "이미지를 다른 이름으로 저장"으로 받아주세요.\n`+
+      `(링크는 시간이 지나면 만료됩니다)\n\n`+
+      linkOnly.map(im=>`씬${String(im.n).padStart(2,'0')}: ${im.url}`).join('\n'));
+  }
   if(audios.length){ const f=zip.folder('audio'); audios.forEach(a=>f.file(`씬${String(a.n).padStart(2,'0')}.mp3`, a.blob)); }
   return await zip.generateAsync({type:'blob'});
 }
@@ -1198,16 +1241,18 @@ async function runAutomation(pkg, o){
 
   // 2. 씬 이미지
   if(o.images){
-    const size=imageSizeFor(pkg,o.imageMode);
     const targets=pkg.imagePrompts.slice(0,o.imageCount);
     for(let i=0;i<targets.length;i++){
       logRow('images','run',`${i+1}/${targets.length} 생성 중`);
       try{
-        const b64=await openaiImage(targets[i].en, size);
-        AUTO.images.push({n:targets[i].n, bytes:b64ToUint8(b64), b64});
+        const res=await openaiImage(targets[i].en, pkg, o.imageMode, o.imageQuality);
+        AUTO.images.push(res.b64
+          ? {n:targets[i].n, bytes:b64ToUint8(res.b64), b64:res.b64}
+          : {n:targets[i].n, url:res.url, urlOnly:true});
       }catch(e){ logRow('images','err',`씬${targets[i].n}: ${e.message.slice(0,45)}`); failed++; break; }
     }
-    if(AUTO.images.length===targets.length) logRow('images','ok',`${AUTO.images.length}장 완료`);
+    const urlOnly=AUTO.images.filter(x=>x.urlOnly).length;
+    if(AUTO.images.length===targets.length) logRow('images','ok',`${AUTO.images.length}장 완료${urlOnly?` (${urlOnly}장은 직접 저장 필요)`:''}`);
     else if(AUTO.images.length) logRow('images','err',`${AUTO.images.length}장만 완료`);
   } else logRow('images','skip','건너뜀');
 
@@ -1249,12 +1294,13 @@ async function runAutomation(pkg, o){
 function renderAutoPanel(pkg){
   if(!pkg.autoOpts) pkg.autoOpts=autoDefaults(pkg);
   const o=pkg.autoOpts;
+  if(!o.imageQuality) o.imageQuality='medium';
   const c=estimateCost(pkg,o);
   const size=imageSizeFor(pkg,o.imageMode);
   const noKey=!STATE.aiKey;
   const steps=[
     {id:'script', name:'AI 대본 완성', desc:'주제에 맞는 내레이션으로 전면 재작성'},
-    {id:'images', name:'씬 이미지 생성', desc:`${o.imageCount}장 · ${size}`},
+    {id:'images', name:'씬 이미지 생성', desc:`${o.imageCount}장 · ${size} · ${o.imageQuality==='low'?'저화질':'표준화질'}`},
     {id:'audio', name:'나래이션 음성 합성', desc:`씬별 MP3 ${pkg.sceneCount}개`},
     {id:'subtitle', name:'자막 SRT 생성', desc:'타임코드 자동 계산'},
     {id:'bundle', name:'인계 파일 묶음(ZIP)', desc:'편집 프로그램에 바로 넣을 폴더 구성'}
@@ -1285,8 +1331,12 @@ function renderAutoPanel(pkg){
         ${s.id==='images'?`
           <select data-optsel="imageCount">${[3,5,pkg.sceneCount].filter((v,i,a)=>a.indexOf(v)===i&&v<=pkg.sceneCount).map(n=>`<option value="${n}" ${n===o.imageCount?'selected':''}>${n}장</option>`).join('')}</select>
           <select data-optsel="imageMode">
-            <option value="aspect" ${o.imageMode==='aspect'?'selected':''}>${pkg.isShort?'세로':'와이드'}(고품질)</option>
-            <option value="square" ${o.imageMode==='square'?'selected':''}>정사각(절반가)</option>
+            <option value="aspect" ${o.imageMode==='aspect'?'selected':''}>${pkg.isShort?'세로 9:16':'와이드 16:9'}</option>
+            <option value="square" ${o.imageMode==='square'?'selected':''}>정사각(저렴)</option>
+          </select>
+          <select data-optsel="imageQuality">
+            <option value="medium" ${o.imageQuality==='medium'?'selected':''}>표준화질</option>
+            <option value="low" ${o.imageQuality==='low'?'selected':''}>저화질(1/4 가격)</option>
           </select>`:''}
         ${s.id==='audio'?`<select data-optsel="voice">${['nova','alloy','shimmer','echo','onyx','fable'].map(v=>`<option value="${v}" ${v===o.voice?'selected':''}>${v}</option>`).join('')}</select>`:''}
         <div class="opt-cost ${cost==='무료'?'free':''}">${cost}</div>
@@ -1301,7 +1351,7 @@ function renderAutoPanel(pkg){
 
     <div class="auto-actions">
       <button class="btn-run" id="runBtn" ${noKey?'disabled':''}>⚡ 전자동 실행</button>
-      ${media?`<button class="btn-test" id="testBtn">🔍 이미지 1장만 시험 (약 ${krw(PRICE.image[size])}원)</button>`:''}
+      ${media?`<button class="btn-test" id="testBtn">🔍 이미지 1장만 시험 (약 ${krw(unitImagePrice(o))}원)</button>`:''}
     </div>
 
     <div class="run-log ${AUTO.running||hasResult?'show':''}" id="runLog">
@@ -1311,8 +1361,8 @@ function renderAutoPanel(pkg){
     ${hasResult?`
     <div id="autoResult" style="margin-top:18px;">
       ${AUTO.zipBlob?`<button class="btn-run" id="zipDl" style="width:100%;">📦 제작 묶음 내려받기 (${(AUTO.zipBlob.size/1048576).toFixed(1)}MB)</button>`:''}
-      ${AUTO.images.length?`<div class="lbl-sm" style="margin-top:16px;">생성된 씬 이미지 ${AUTO.images.length}장</div>
-        <div class="asset-grid">${AUTO.images.map(im=>`<div class="asset"><img src="data:image/png;base64,${im.b64}" alt=""><div class="acap">씬 ${im.n}</div></div>`).join('')}</div>`:''}
+      ${AUTO.images.length?`<div class="lbl-sm" style="margin-top:16px;">생성된 씬 이미지 ${AUTO.images.length}장${AUTO.images.some(x=>x.urlOnly)?' — 일부는 우클릭으로 직접 저장해주세요':''}</div>
+        <div class="asset-grid">${AUTO.images.map(im=>`<div class="asset"><img src="${im.b64?`data:image/png;base64,${im.b64}`:escapeHtml(im.url)}" alt=""><div class="acap">씬 ${im.n}${im.urlOnly?' (직접 저장)':''}</div></div>`).join('')}</div>`:''}
       ${AUTO.audios.length?`<div class="lbl-sm" style="margin-top:16px;">생성된 나래이션 ${AUTO.audios.length}개</div>
         <div class="audio-list">${AUTO.audios.map(a=>{
           // 렌더링마다 새 URL을 만들면 누수되므로 한 번만 생성해 재사용
@@ -1340,16 +1390,18 @@ function bindAutoEvents(pkg){
   };
   const testBtn=document.getElementById('testBtn');
   if(testBtn) testBtn.onclick=async ()=>{
-    const size=imageSizeFor(pkg,o.imageMode);
-    if(!confirm(`이미지 1장만 시험 생성합니다.\n예상 비용: 약 ${krw(PRICE.image[size])}원\n\nAPI 키와 연결이 정상인지 확인하는 용도입니다. 진행할까요?`)) return;
+    if(!confirm(`이미지 1장만 시험 생성합니다.\n예상 비용: 약 ${krw(unitImagePrice(o))}원\n\nAPI 키와 연결이 정상인지 확인하는 용도입니다. 진행할까요?`)) return;
     testBtn.disabled=true; testBtn.textContent='생성 중...';
     try{
-      const b64=await openaiImage(pkg.imagePrompts[0].en, size);
-      AUTO.images=[{n:pkg.imagePrompts[0].n, bytes:b64ToUint8(b64), b64}];
-      render(); toast('연결 정상! 이미지가 생성되었습니다');
+      const res=await openaiImage(pkg.imagePrompts[0].en, pkg, o.imageMode, o.imageQuality);
+      AUTO.images=[res.b64
+        ? {n:pkg.imagePrompts[0].n, bytes:b64ToUint8(res.b64), b64:res.b64}
+        : {n:pkg.imagePrompts[0].n, url:res.url, urlOnly:true}];
+      render();
+      toast(res.fallback? '생성 성공 (대체 모델 사용)' : '연결 정상! 이미지가 생성되었습니다');
     }catch(e){
       testBtn.disabled=false; testBtn.textContent='🔍 이미지 1장만 시험';
-      toast('실패: '+e.message.slice(0,80));
+      alert('이미지 생성 실패\n\n'+e.message+'\n\n이 메시지를 그대로 알려주시면 원인을 찾아드리겠습니다.');
     }
   };
   const zipDl=document.getElementById('zipDl');
