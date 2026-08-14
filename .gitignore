@@ -1,0 +1,19 @@
+# 상위 폴더의 업무 자료가 실수로 포함되지 않도록 방어
+*.xlsx
+*.xls
+*.pptx
+*.pdf
+*.mp4
+*.wav
+*.mp3
+*.zip
+
+# 시스템 파일
+Thumbs.db
+desktop.ini
+.DS_Store
+~$*
+
+# 로컬 설정
+.vscode/
+.idea/

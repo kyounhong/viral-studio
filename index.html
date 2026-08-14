@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>바이럴 스튜디오 — 유튜브 트렌드 기획 엔진</title>
+<meta name="description" content="유튜브 트렌드를 분석해 완성 대본·자막·씬 이미지·나래이션까지 자동으로 만들어주는 영상 기획 도구">
+<meta name="theme-color" content="#0b0d10">
+<meta property="og:title" content="바이럴 스튜디오">
+<meta property="og:description" content="주제 하나로 오프닝부터 클로징까지 바로 찍을 수 있는 완성 대본을 만듭니다">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23d9b25f'/%3E%3Ctext x='50' y='72' font-size='64' font-weight='bold' text-anchor='middle' fill='%231a1305' font-family='Arial'%3EV%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#0b0d10; --bg-elev:#12151a; --card:#181c22; --card-hi:#1f242c;
+  --border:#282e37; --border-soft:#1e232b;
+  --text:#f3f1ea; --text-dim:#a6aab1; --text-faint:#6d7280;
+  --accent:#d9b25f; --accent-soft:#8a6f3a; --accent-glow:rgba(217,178,95,.14);
+  --short-color:#7fb8e0; --long-color:#e0a37f;
+  --danger:#e07070; --success:#7fc79a; --info:#7fa8d9;
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Inter',-apple-system,'Malgun Gothic',sans-serif;
+  min-height:100vh; line-height:1.5;
+}
+h1,h2,h3,.serif{font-family:'Noto Serif KR',serif;}
+::selection{background:var(--accent-glow); color:var(--accent);}
+a{color:inherit;}
+button{font-family:inherit; cursor:pointer;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-thumb{background:#2a2f38;border-radius:8px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+.app{max-width:1240px;margin:0 auto;padding:0 24px 80px;}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(11,13,16,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--border-soft);}
+.topbar-inner{max-width:1240px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;}
+.brand .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#a97f34);display:flex;align-items:center;justify-content:center;color:#1a1305;font-weight:900;font-size:15px;}
+.nav{display:flex;gap:6px;}
+.nav button{background:none;border:1px solid transparent;color:var(--text-dim);padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:600;transition:.15s;}
+.nav button:hover{color:var(--text);background:var(--card);}
+.nav button.active{color:var(--bg);background:var(--accent);}
+.icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text-dim);width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;transition:.15s;}
+.icon-btn:hover{color:var(--text);border-color:var(--accent-soft);}
+
+.hero{padding:72px 0 40px;text-align:center;}
+.hero .kicker{color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px;}
+.hero h1{font-size:42px;font-weight:900;margin:0 0 16px;line-height:1.25;}
+.hero p{color:var(--text-dim);font-size:16px;max-width:600px;margin:0 auto 36px;}
+.search-panel{max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);}
+.search-row{display:flex;gap:10px;}
+.search-row input[type=text]{flex:1;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);padding:15px 18px;border-radius:var(--radius-sm);font-size:15.5px;outline:none;transition:.15s;}
+.search-row input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);}
+.btn-primary{background:var(--accent);color:#1a1305;border:none;padding:0 26px;border-radius:var(--radius-sm);font-weight:800;font-size:15px;white-space:nowrap;transition:.15s;}
+.btn-primary:hover{background:#e6bf72;transform:translateY(-1px);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.filters-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+.filters-row select{background:var(--bg-elev);border:1px solid var(--border);color:var(--text-dim);padding:9px 12px;border-radius:8px;font-size:13px;outline:none;}
+.hint{color:var(--text-faint);font-size:12.5px;margin-top:12px;}
+.hint b{color:var(--accent);font-weight:700;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px;}
+.chip{background:var(--card);border:1px solid var(--border);color:var(--text-dim);padding:7px 14px;border-radius:999px;font-size:13px;transition:.15s;}
+.chip:hover{border-color:var(--accent-soft);color:var(--text);}
+
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:36px 0 18px;}
+.section-title h2{font-size:20px;margin:0;display:flex;align-items:center;gap:10px;}
+.badge{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.03em;}
+.badge.long{background:rgba(224,163,127,.15);color:var(--long-color);}
+.badge.short{background:rgba(127,184,224,.15);color:var(--short-color);}
+.count-pill{color:var(--text-faint);font-size:13px;}
+
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:680px){.grid{grid-template-columns:repeat(2,1fr);}}
+.vcard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;transition:.18s;position:relative;}
+.vcard:hover{border-color:var(--accent-soft);transform:translateY(-3px);box-shadow:var(--shadow);}
+.vcard .thumb{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;}
+.vcard.short .thumb{aspect-ratio:9/16;}
+.vcard .thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.vcard .rank{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.72);color:var(--accent);font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px;}
+.vcard .dur{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.78);color:#fff;font-size:11px;padding:2px 6px;border-radius:5px;font-weight:600;}
+.vcard .body{padding:11px 12px 13px;}
+.vcard .vtitle{font-size:13px;font-weight:600;line-height:1.35;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px;}
+.vcard .meta{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-faint);}
+.vcard .views{color:var(--accent);font-weight:700;}
+.vcard .analyze-hint{position:absolute;inset:0;background:rgba(10,11,13,.86);display:flex;align-items:center;justify-content:center;opacity:0;transition:.18s;font-weight:800;font-size:13px;color:var(--accent);flex-direction:column;gap:6px;text-align:center;}
+.vcard:hover .analyze-hint{opacity:1;}
+
+.empty-state{text-align:center;padding:70px 20px;color:var(--text-faint);}
+.spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-msg{color:var(--text-dim);font-size:14px;}
+
+.detail-header{display:flex;gap:20px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:22px;}
+.detail-header img{width:220px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;flex-shrink:0;}
+.detail-header.short img{width:130px;aspect-ratio:9/16;}
+.detail-info h2{font-size:19px;margin:0 0 8px;line-height:1.4;}
+.stat-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;}
+.stat{font-size:13px;color:var(--text-dim);}
+.stat b{color:var(--text);font-weight:700;}
+
+.stepper{display:flex;gap:4px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;}
+.step{flex:1;min-width:100px;text-align:center;padding:10px 8px;border-radius:9px;background:var(--card);border:1px solid var(--border);font-size:11.5px;font-weight:700;color:var(--text-faint);transition:.15s;}
+.step.active{color:var(--accent);border-color:var(--accent-soft);background:var(--accent-glow);}
+.step.done{color:var(--success);}
+.step .n{display:block;font-size:15px;margin-bottom:2px;}
+
+.ctrl-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px;}
+.ctrl-bar .cgroup{display:flex;align-items:center;gap:7px;}
+.ctrl-bar label{font-size:12px;font-weight:700;color:var(--text-faint);}
+.ctrl-bar select{background:var(--bg-elev);border:1px solid var(--border);color:var(--text);padding:8px 11px;border-radius:8px;font-size:12.5px;outline:none;}
+.ctrl-bar select:focus{border-color:var(--accent);}
+.ai-btn{background:linear-gradient(135deg,#7b5cd6,#5c8fd6);color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:800;font-size:12.5px;transition:.15s;margin-left:auto;}
+.ai-btn:hover{filter:brightness(1.12);}
+.ai-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.pkg-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:18px;}
+.pkg-section h3{font-size:15.5px;margin:0 0 14px;display:flex;align-items:center;gap:8px;color:var(--accent);flex-wrap:wrap;}
+.pkg-section h3 .tag{background:var(--accent-glow);color:var(--accent);font-size:10.5px;padding:2px 8px;border-radius:6px;font-weight:800;}
+.pkg-section h3 .tag.ai{background:rgba(123,92,214,.2);color:#b49ef0;}
+
+.factor-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;}
+.factor-list li{padding:12px 14px;background:var(--bg-elev);border-radius:9px;border-left:3px solid var(--accent);font-size:13.5px;color:var(--text-dim);line-height:1.6;}
+.factor-list li b{color:var(--text);}
+.factor-list.info li{border-left-color:var(--info);}
+.factor-list.ok li{border-left-color:var(--success);}
+
+.concept-box{background:var(--bg-elev);border-radius:10px;padding:16px 18px;}
+.concept-box .row{display:flex;gap:8px;margin-bottom:10px;font-size:13.5px;}
+.concept-box .row b{color:var(--accent);min-width:92px;flex-shrink:0;}
+
+.scene-card{background:var(--bg-elev);border:1px solid var(--border-soft);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+.scene-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--card-hi);gap:10px;flex-wrap:wrap;}
+.scene-head .stitle{font-weight:800;font-size:13.5px;display:flex;align-items:center;gap:8px;}
+.scene-head .snum{background:var(--accent);color:#1a1305;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0;}
+.scene-head .sdur{color:var(--text-faint);font-size:11.5px;}
+.scene-body{padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:760px){.scene-body{grid-template-columns:1fr;}}
+.sfield{font-size:12.5px;min-width:0;}
+.sfield .lbl{color:var(--text-faint);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:10.5px;margin-bottom:4px;}
+.sfield .val{color:var(--text-dim);line-height:1.55;}
+.sfield.full{grid-column:1/-1;}
+.narration-box{background:var(--bg);border:1px solid var(--border-soft);border-radius:7px;padding:11px 13px;color:var(--text);font-size:13.5px;line-height:1.75;}
+.caption-box{background:#0e1013;border:1px dashed var(--accent-soft);border-radius:7px;padding:9px 12px;color:var(--accent);font-size:14px;font-weight:800;line-height:1.5;text-align:center;}
+.goal-tag{display:inline-block;background:rgba(127,199,154,.13);color:var(--success);font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;}
+
+.prompt-box{background:#0e1013;border:1px solid var(--border-soft);border-radius:8px;padding:12px 14px;font-family:'SFMono-Regular',Consolas,monospace;font-size:12px;color:#c9d1d9;line-height:1.6;white-space:pre-wrap;word-break:break-word;}
+.prompt-box.sm{font-size:11.5px;}
+.copy-btn{background:var(--card-hi);border:1px solid var(--border);color:var(--text-dim);font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:5px;transition:.15s;}
+.copy-btn:hover{color:var(--accent);border-color:var(--accent-soft);}
+.copy-btn.copied{color:var(--success);border-color:var(--success);}
+
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:760px){.meta-grid{grid-template-columns:1fr;}}
+.title-opt{background:var(--bg-elev);padding:10px 12px;border-radius:7px;margin-bottom:8px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.tag-pill{display:inline-block;background:var(--bg-elev);color:var(--text-dim);font-size:11.5px;padding:4px 10px;border-radius:999px;margin:0 6px 6px 0;}
+.lbl-sm{font-size:11px;color:var(--text-faint);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em;}
+
+.checklist{list-style:none;padding:0;margin:0;}
+.checklist li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:13px;color:var(--text-dim);border-bottom:1px solid var(--border-soft);}
+.checklist li:last-child{border-bottom:none;}
+.checklist li .ok{color:var(--success);flex-shrink:0;font-weight:900;}
+
+.timeline{display:flex;flex-direction:column;gap:8px;}
+.tl-row{display:flex;gap:12px;align-items:flex-start;background:var(--bg-elev);border-radius:8px;padding:11px 14px;font-size:13px;}
+.tl-time{color:var(--accent);font-weight:800;font-family:Consolas,monospace;font-size:12px;flex-shrink:0;min-width:74px;}
+.tl-body{color:var(--text-dim);line-height:1.6;}
+.tl-body b{color:var(--text);}
+
+.action-bar{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 60px;}
+.btn-ghost{background:var(--card);border:1px solid var(--border);color:var(--text);padding:12px 20px;border-radius:10px;font-weight:700;font-size:13.5px;box-shadow:var(--shadow);transition:.15s;}
+.btn-ghost:hover{border-color:var(--accent-soft);color:var(--accent);}
+.btn-gold{background:var(--accent);color:#1a1305;border:none;padding:12px 22px;border-radius:10px;font-weight:800;font-size:13.5px;box-shadow:var(--shadow);}
+
+.proj-list{display:flex;flex-direction:column;gap:10px;}
+.proj-row{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;}
+.proj-row img{width:70px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;}
+.proj-row .pinfo{flex:1;min-width:0;}
+.proj-row .ptitle{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.proj-row .pmeta{font-size:11.5px;color:var(--text-faint);margin-top:3px;}
+.proj-row .pactions{display:flex;gap:6px;}
+.proj-row button{background:var(--bg-elev);border:1px solid var(--border);color:var(--text-dim);padding:7px 12px;border-radius:7px;font-size:12px;font-weight:600;}
+.proj-row button:hover{color:var(--text);}
+.proj-row button.del:hover{color:var(--danger);border-color:var(--danger);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:26px;max-width:480px;width:100%;max-height:86vh;overflow:auto;}
+.modal h3{margin:0 0 6px;font-size:17px;}
+.modal .desc{color:var(--text-faint);font-size:12.5px;margin-bottom:20px;}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--text-dim);margin-bottom:6px;}
+.field input,.field select{width:100%;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);padding:11px 13px;border-radius:8px;font-size:13.5px;outline:none;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field .small{color:var(--text-faint);font-size:11.5px;margin-top:6px;line-height:1.5;}
+.field .small a{color:var(--accent);}
+.modal-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg-elev);padding:11px 14px;border-radius:8px;margin-bottom:14px;}
+.toggle-row span{font-size:13px;font-weight:600;}
+.switch{position:relative;width:42px;height:24px;background:var(--border);border-radius:99px;transition:.15s;flex-shrink:0;cursor:pointer;}
+.switch.on{background:var(--accent);}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.15s;}
+.switch.on::after{left:21px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card-hi);border:1px solid var(--accent-soft);color:var(--text);padding:12px 22px;border-radius:10px;font-size:13.5px;font-weight:600;z-index:200;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+.demo-banner{background:linear-gradient(90deg,rgba(217,178,95,.13),rgba(217,178,95,.04));border:1px solid var(--accent-soft);border-radius:10px;padding:12px 16px;font-size:12.5px;color:var(--text-dim);margin-bottom:20px;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;}
+.demo-banner b{color:var(--accent);}
+
+/* ===== 초보자 제작 가이드 ===== */
+.guide{background:linear-gradient(160deg,rgba(217,178,95,.10),rgba(217,178,95,.02));border:1.5px solid var(--accent-soft);border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+.guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px;}
+.guide-head h3{font-size:19px;margin:0;color:var(--accent);font-family:'Noto Serif KR',serif;}
+.guide-sub{color:var(--text-dim);font-size:13px;margin-bottom:18px;}
+.guide-sub b{color:var(--accent);}
+.progress-wrap{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+.progress-bar{flex:1;height:8px;background:var(--bg-elev);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#e8c886);border-radius:99px;transition:width .3s;}
+.progress-txt{font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap;}
+
+.reco-box{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:20px;}
+.reco-box .rtitle{font-size:12px;font-weight:800;color:var(--success);margin-bottom:10px;letter-spacing:.03em;}
+.reco-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:13px;}
+.reco-row:last-child{border-bottom:none;}
+.reco-row .rk{color:var(--text-faint);font-weight:700;min-width:64px;flex-shrink:0;font-size:12px;}
+.reco-row .rv{color:var(--text);flex:1;min-width:0;}
+
+.gstep{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--border-soft);}
+.gstep:last-child{border-bottom:none;}
+.gstep.done .gs-title{color:var(--text-faint);text-decoration:line-through;}
+.gs-check{width:26px;height:26px;border-radius:8px;border:2px solid var(--border);background:var(--bg-elev);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;transition:.15s;cursor:pointer;margin-top:2px;}
+.gs-check:hover{border-color:var(--accent-soft);}
+.gs-check:focus-visible,.opt-chk:focus-visible,.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important;}}
+.gstep.done .gs-check{background:var(--success);border-color:var(--success);color:#0b0d10;}
+.gs-main{flex:1;min-width:0;}
+.gs-title{font-size:14.5px;font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.gs-time{background:var(--card-hi);color:var(--text-faint);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;}
+.gs-desc{color:var(--text-dim);font-size:13px;line-height:1.65;margin-bottom:9px;}
+.gs-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+.gs-btn{background:var(--accent);color:#1a1305;border:none;font-size:12px;font-weight:800;padding:7px 13px;border-radius:7px;transition:.15s;}
+.gs-btn:hover{background:#e6bf72;}
+.gs-btn.copied{background:var(--success);}
+.tool-link{background:var(--bg-elev);border:1px solid var(--border);color:var(--text-dim);font-size:11.5px;font-weight:600;padding:6px 11px;border-radius:7px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:.15s;}
+.tool-link:hover{color:var(--accent);border-color:var(--accent-soft);}
+
+.mode-toggle{display:flex;align-items:center;gap:8px;background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;padding:7px 12px;}
+.mode-toggle span{font-size:12px;font-weight:700;color:var(--text-dim);white-space:nowrap;}
+
+/* ===== 전자동 제작 패널 ===== */
+.auto-panel{background:linear-gradient(160deg,rgba(123,92,214,.12),rgba(92,143,214,.04));border:1.5px solid #5b4a8f;border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+.auto-panel h3{font-size:19px;margin:0 0 6px;color:#b49ef0;font-family:'Noto Serif KR',serif;}
+.auto-sub{color:var(--text-dim);font-size:13px;margin-bottom:18px;line-height:1.6;}
+.auto-sub b{color:#b49ef0;}
+.opt-row{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;margin-bottom:8px;flex-wrap:wrap;}
+.opt-chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);background:var(--card);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;cursor:pointer;transition:.15s;}
+.opt-chk.on{background:#7b5cd6;border-color:#7b5cd6;color:#fff;}
+.opt-chk.locked{background:var(--success);border-color:var(--success);color:#0b0d10;cursor:default;}
+.opt-name{font-size:13.5px;font-weight:700;flex:1;min-width:120px;}
+.opt-name small{display:block;color:var(--text-faint);font-weight:500;font-size:11.5px;margin-top:2px;}
+.opt-cost{font-size:12.5px;font-weight:800;color:var(--accent);white-space:nowrap;}
+.opt-cost.free{color:var(--success);}
+.opt-row select{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 9px;border-radius:7px;font-size:12px;outline:none;}
+.cost-total{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--card-hi);border-radius:10px;margin:14px 0 16px;flex-wrap:wrap;gap:10px;}
+.cost-total .ct-l{font-size:13px;font-weight:700;color:var(--text-dim);}
+.cost-total .ct-v{font-size:22px;font-weight:900;color:var(--accent);}
+.cost-total .ct-note{font-size:11.5px;color:var(--text-faint);width:100%;}
+.auto-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.btn-run{background:linear-gradient(135deg,#7b5cd6,#5c8fd6);color:#fff;border:none;padding:14px 26px;border-radius:10px;font-weight:900;font-size:14.5px;transition:.15s;}
+.btn-run:hover{filter:brightness(1.12);}
+.btn-run:disabled{opacity:.5;cursor:not-allowed;}
+.btn-test{background:var(--card);border:1px solid var(--border);color:var(--text-dim);padding:14px 18px;border-radius:10px;font-weight:700;font-size:13px;}
+.btn-test:hover{color:var(--accent);border-color:var(--accent-soft);}
+
+.run-log{margin-top:18px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:6px 0;display:none;}
+.run-log.show{display:block;}
+.rl-row{display:flex;align-items:center;gap:11px;padding:10px 16px;font-size:13px;border-bottom:1px solid var(--border-soft);}
+.rl-row:last-child{border-bottom:none;}
+.rl-ico{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;background:var(--card-hi);color:var(--text-faint);}
+.rl-row.run .rl-ico{background:#7b5cd6;color:#fff;animation:pulse 1.1s ease-in-out infinite;}
+.rl-row.ok .rl-ico{background:var(--success);color:#0b0d10;}
+.rl-row.err .rl-ico{background:var(--danger);color:#fff;}
+.rl-row.skip .rl-ico{background:var(--border);color:var(--text-faint);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+.rl-name{flex:1;font-weight:600;min-width:0;}
+.rl-detail{color:var(--text-faint);font-size:11.5px;text-align:right;}
+.rl-row.err .rl-detail{color:var(--danger);}
+
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px;}
+.asset{background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+.asset img{width:100%;display:block;aspect-ratio:1;object-fit:cover;}
+.asset .acap{padding:6px 8px;font-size:11px;color:var(--text-faint);font-weight:600;}
+.audio-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+.audio-row{display:flex;align-items:center;gap:10px;background:var(--bg-elev);border-radius:8px;padding:8px 12px;}
+.audio-row span{font-size:12px;font-weight:700;color:var(--text-dim);min-width:56px;}
+.audio-row audio{flex:1;height:32px;}
+
+/* 접이식 섹션 */
+.pkg-section.collapsible h3{cursor:pointer;user-select:none;}
+.pkg-section.collapsible h3::after{content:'▾';margin-left:auto;color:var(--text-faint);font-size:12px;transition:.2s;}
+.pkg-section.collapsed h3::after{transform:rotate(-90deg);}
+.pkg-section.collapsed .sec-body{display:none;}
+.sec-hint{color:var(--text-faint);font-size:12px;font-weight:500;margin-left:6px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><div class="mark">V</div>바이럴 스튜디오</div>
+    <div class="nav">
+      <button data-nav="search" class="active">트렌드 탐색</button>
+      <button data-nav="saved">내 프로젝트</button>
+    </div>
+    <button class="icon-btn" id="settingsBtn" title="설정">⚙</button>
+  </div>
+</div>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== STATE ===================== */
+const LS = {
+  ytKey:'yts_yt_key', aiKey:'yts_ai_key', aiModel:'yts_ai_model', aiProvider:'yts_ai_provider',
+  region:'yts_region', lang:'yts_lang', projects:'yts_projects', demo:'yts_demo'
+};
+const STATE = {
+  ytKey: localStorage.getItem(LS.ytKey) || '',
+  aiKey: localStorage.getItem(LS.aiKey) || '',
+  aiModel: localStorage.getItem(LS.aiModel) || '',
+  aiProvider: localStorage.getItem(LS.aiProvider) || 'openai',
+  region: localStorage.getItem(LS.region) || 'KR',
+  lang: localStorage.getItem(LS.lang) || 'ko',
+  demoMode: localStorage.getItem(LS.demo) === '1',
+  beginnerMode: localStorage.getItem('yts_beginner') !== '0',
+  view:'search', topic:'', results:{long:[],short:[]}, loading:false,
+  currentVideo:null, currentFormat:'short', currentPkg:null, pkgStep:0,
+  aiWorking:false,
+  projects: JSON.parse(localStorage.getItem(LS.projects) || '[]')
+};
+if(!localStorage.getItem(LS.ytKey) && localStorage.getItem(LS.demo)===null){ STATE.demoMode = true; }
+
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(window.__toastT); window.__toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function saveProjects(){
+  try{ localStorage.setItem(LS.projects, JSON.stringify(STATE.projects)); }
+  catch(e){ toast('저장 공간이 부족합니다. 오래된 프로젝트를 삭제해주세요.'); }
+}
+function fmtNum(n){
+  n=Number(n)||0;
+  if(n>=100000000) return (n/100000000).toFixed(1)+'억';
+  if(n>=10000) return (n/10000).toFixed(1)+'만';
+  return n.toLocaleString();
+}
+function fmtDur(sec){ sec=Math.round(sec); const m=Math.floor(sec/60), s=sec%60; return m+':'+String(s).padStart(2,'0'); }
+function daysAgo(iso){ const d=(Date.now()-new Date(iso).getTime())/86400000; if(d<1) return '오늘'; return Math.floor(d)+'일 전'; }
+function parseISODuration(iso){
+  const m=(iso||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if(!m) return 0;
+  return (parseInt(m[1]||0)*3600)+(parseInt(m[2]||0)*60)+parseInt(m[3]||0);
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=(s===undefined||s===null)?'':String(s); return d.innerHTML; }
+function hashStr(s){ let h=0; s=String(s); for(let i=0;i<s.length;i++){ h=(h<<5)-h+s.charCodeAt(i); h|=0; } return h; }
+function pick(arr, seedStr){ return arr[Math.abs(hashStr(seedStr))%arr.length]; }
+/* 조사 자동 선택 (을/를, 이/가, 은/는) */
+function hasJong(word){
+  const ch = String(word||'').trim().slice(-1);
+  const code = ch.charCodeAt(0);
+  if(code<0xAC00||code>0xD7A3) return false;
+  return (code-0xAC00)%28 !== 0;
+}
+function josa(word, withJong, withoutJong){ return word + (hasJong(word)?withJong:withoutJong); }
+const J = {
+  eul:(w)=>josa(w,'을','를'), i:(w)=>josa(w,'이','가'), eun:(w)=>josa(w,'은','는'),
+  gwa:(w)=>josa(w,'과','와'), euro:(w)=>josa(w,'으로','로')
+};
+
+/* ===================== YOUTUBE FETCH ===================== */
+async function fetchTrending(topic){
+  if(STATE.demoMode) return getMockResults(topic);
+  const key = STATE.ytKey;
+  const publishedAfter = new Date(Date.now()-7*86400000).toISOString();
+  const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(topic)}&type=video&order=viewCount&maxResults=50&publishedAfter=${publishedAfter}&regionCode=${STATE.region}&relevanceLanguage=${STATE.lang}&key=${key}`;
+  const sres = await fetch(searchUrl);
+  const sjson = await sres.json();
+  if(sjson.error) throw new Error(sjson.error.message || 'YouTube 검색 오류');
+  const ids = (sjson.items||[]).map(i=>i.id && i.id.videoId).filter(Boolean);
+  if(!ids.length) return {long:[],short:[]};
+  const vres = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.join(',')}&key=${key}`);
+  const vjson = await vres.json();
+  if(vjson.error) throw new Error(vjson.error.message || 'YouTube 상세조회 오류');
+  const cutoff = Date.now()-7*86400000;
+  const items = (vjson.items||[]).filter(v=>new Date(v.snippet.publishedAt).getTime()>=cutoff).map(v=>({
+    id:v.id, title:v.snippet.title, channel:v.snippet.channelTitle,
+    thumb:(v.snippet.thumbnails.high||v.snippet.thumbnails.medium||v.snippet.thumbnails.default).url,
+    publishedAt:v.snippet.publishedAt, description:v.snippet.description||'',
+    tags:v.snippet.tags||[], views:parseInt(v.statistics.viewCount||0),
+    likes:parseInt(v.statistics.likeCount||0), comments:parseInt(v.statistics.commentCount||0),
+    durationSec:parseISODuration(v.contentDetails.duration), url:`https://www.youtube.com/watch?v=${v.id}`
+  }));
+  return {
+    long: items.filter(v=>v.durationSec>60).sort((a,b)=>b.views-a.views).slice(0,10),
+    short: items.filter(v=>v.durationSec<=60).sort((a,b)=>b.views-a.views).slice(0,10)
+  };
+}
+const DEMO_THUMB_POOL = ['dQw4w9WgXcQ','9bZkp7q19f0','kJQP7kiw5Fk','JGwWNGJdvx8','fJ9rUzIMcZQ','RgKAFK5djSk','OPf0YbXqDm0','CevxZvSJLk8','YQHsXMglC9A','hT_nvWreIhg','60ItHLz5WEA','pRpeEdMmmQ0','09R8_2nJtjg','2Vv-BfVoq4g'];
+function getMockResults(topic){
+  const t = topic || '주제';
+  const longTitles = [
+    `${t} 진짜 이렇게까지 될 줄은 몰랐습니다 (충격 결말)`,
+    `${t} 전문가도 몰랐던 5가지 진실`,
+    `${t} 1년 해보고 완전히 바뀐 것들`,
+    `아무도 알려주지 않는 ${t}의 이면`,
+    `${t} 대신 이것부터 하세요 (순서 뒤집힘 주의)`,
+    `${t} 역대급 반응, 이유가 있었다`,
+    `${t} 하는법 완벽정리 (초보 필수시청)`,
+    `${t} 논란, 진짜 문제는 따로 있었다`,
+    `${t}로 인생이 바뀐 사람들의 공통점`,
+    `${t} 최초 공개, 업계가 술렁인 이유`
+  ];
+  const shortTitles = [
+    `${t} 3초만에 실화냐`, `${t} 이거 아는 사람 몇명?`, `${t} 전후 비교 미쳤다`,
+    `${t} 하루만에 벌어진 일`, `${t} 진짜 이유 알려드림`, `${t} 오늘의 소름 포인트`,
+    `${t} 챌린지 결과 공개`, `${t} 1분 요약 (놓치면 손해)`, `${t} 이렇게 하면 안됩니다`,
+    `${t} 반전 있음 끝까지 보세요`
+  ];
+  const mk=(title,i,isShort)=>({
+    id:'demo_'+(isShort?'s':'l')+i, title, channel:['오늘의채널','핫트렌드랩','바이럴연구소','하이라이트TV','인사이트채널'][i%5],
+    thumb:`https://i.ytimg.com/vi/${DEMO_THUMB_POOL[(i+(isShort?7:0))%DEMO_THUMB_POOL.length]}/hqdefault.jpg`,
+    publishedAt:new Date(Date.now()-(i+1)*14*3600000).toISOString(),
+    description:`${t} 관련 콘텐츠입니다. 최근 화제가 되고 있는 소재를 다룹니다.`,
+    tags:[t,'트렌드','이슈'], views:Math.floor((isShort?800000:400000)*(12-i)*(1+Math.random()*0.6)),
+    likes:Math.floor(20000*(12-i)*(1+Math.random()*0.4)), comments:Math.floor(900*(12-i)*(1+Math.random()*0.5)),
+    durationSec:isShort?(15+i*4):(300+i*95), url:'https://www.youtube.com/results?search_query='+encodeURIComponent(title)
+  });
+  return { long: longTitles.map((x,i)=>mk(x,i,false)), short: shortTitles.map((x,i)=>mk(x,i,true)) };
+}
+
+/* ===================== ANALYSIS ENGINE ===================== */
+const PATTERNS = [
+  {id:'curiosity', label:'호기심 갭 (Curiosity Gap)', kws:['이유','진짜','충격','몰랐던','밝혀진','비밀','왜','실화'],
+   why:'제목에서 정보를 의도적으로 감춰 클릭 전까지 궁금증이 해소되지 않도록 설계했습니다. 시청자의 뇌는 미완성된 정보를 완결 짓고 싶어하는 심리(Zeigarnik 효과)로 클릭을 유도합니다.'},
+  {id:'list', label:'넘버링 리스트 (Listicle)', kws:['가지','개','top','순위','정리','완벽정리','5가지','3가지'],
+   why:'숫자가 명시된 리스트형 제목은 콘텐츠의 구조와 시청 시간을 예측 가능하게 만들어 이탈 저항을 낮춥니다. "완결성"에 대한 기대가 완주율을 높입니다.'},
+  {id:'transform', label:'비포/애프터 (Transformation)', kws:['전후','변화','바뀐','달라진','1년','인생이'],
+   why:'명확한 시작점과 끝점을 제시해 극적인 대비를 예고합니다. 변화의 크기를 암시하는 표현이 클릭 욕구를 자극합니다.'},
+  {id:'controversy', label:'논쟁/대비 구도 (Controversy)', kws:['논란','vs','대신','반박','진실','문제는'],
+   why:'상반된 입장을 제시해 시청자가 자신의 의견과 비교하며 몰입하게 만듭니다. 댓글 참여율이 높아지는 대표적 구조입니다.'},
+  {id:'tutorial', label:'하우투 페이오프 (Tutorial Payoff)', kws:['하는법','방법','꿀팁','가이드','완벽정리','따라하기'],
+   why:'명확한 실용적 가치를 제목에서부터 약속합니다. "저장" 행동을 유도해 추천 알고리즘에 긍정 신호를 줍니다.'},
+  {id:'emotion', label:'감정 서사 (Emotional Story)', kws:['눈물','감동','사연','실화','인생이'],
+   why:'개인적 서사를 통해 시청자의 공감을 이끌어내고, 시청 완료율과 댓글의 감정적 반응을 동시에 높입니다.'},
+  {id:'challenge', label:'챌린지/POV', kws:['챌린지','challenge','pov','해봤다','도전'],
+   why:'참여형 포맷으로 시청자가 직접 따라 하거나 공유하고 싶게 만들어 2차 확산(공유/스티치)을 유도합니다.'},
+  {id:'record', label:'최초/기록 어필 (Authority Hook)', kws:['최초','역대','기록','세계','업계가'],
+   why:'권위와 희소성을 강조해 신뢰도를 높이고, "놓치면 안 되는 정보"라는 긴급성을 부여합니다.'}
+];
+function detectPattern(video){
+  const text=((video.title||'')+' '+(video.description||'')).toLowerCase();
+  let best=null,bestScore=-1;
+  PATTERNS.forEach(p=>{ let s=0; p.kws.forEach(k=>{ if(text.includes(k.toLowerCase())) s++; }); if(s>bestScore){bestScore=s;best=p;} });
+  return best||PATTERNS[0];
+}
+function engagementRatio(v){ if(!v.views) return 0; return ((v.likes+v.comments*2)/v.views*100); }
+function velocityLabel(v){
+  const hrs=Math.max(1,(Date.now()-new Date(v.publishedAt).getTime())/3600000);
+  const ph=v.views/hrs;
+  if(ph>5000) return {label:'폭발적 확산 속도',tier:'S'};
+  if(ph>1000) return {label:'매우 빠른 확산',tier:'A'};
+  if(ph>200) return {label:'꾸준한 확산',tier:'B'};
+  return {label:'초기 확산 단계',tier:'C'};
+}
+function buildSuccessFactors(video, pattern){
+  const eng=engagementRatio(video).toFixed(2), vel=velocityLabel(video), isShort=video.durationSec<=60;
+  const f=[];
+  f.push(`<b>[훅 구조] ${pattern.label}</b> — ${pattern.why}`);
+  f.push(`<b>[게시 후 반응 속도]</b> 게시 ${daysAgo(video.publishedAt)} 시점 기준 조회수 ${fmtNum(video.views)}회로 "${vel.label}"(등급 ${vel.tier}) 구간에 진입했습니다. 초반 24~48시간 반응이 추천 알고리즘 노출을 결정하는 핵심 변수입니다.`);
+  f.push(`<b>[참여율]</b> 좋아요+가중 댓글 기준 참여율 약 ${eng}% — ${eng>1.5?'평균 대비 높은 능동적 반응으로, 알고리즘이 "관심도 높은 콘텐츠"로 분류했을 가능성이 큽니다.':'조회수 대비 참여는 다소 낮아 "가볍게 소비되는" 콘텐츠 성격이 강합니다. 후킹은 강하지만 논의 유발력은 약한 편입니다.'}`);
+  f.push(`<b>[길이 전략]</b> 영상 길이 ${fmtDur(video.durationSec)} — ${isShort?'숏폼 특성상 첫 1~2초 안에 후킹 문구/비주얼이 배치되었을 가능성이 높고, 완시청률(retention)을 극대화하는 것이 알고리즘 노출의 핵심입니다.':'롱폼 특성상 초반 15초 훅 이후 챕터 구조(기승전결)로 시청 지속시간을 길게 가져가는 전략을 취했을 것으로 분석됩니다.'}`);
+  // 유튜브에서 받은 문자열은 HTML로 렌더링되므로 반드시 이스케이프
+  if(video.tags && video.tags.length) f.push(`<b>[태그/키워드 전략]</b> "${escapeHtml(video.tags.slice(0,5).join(', '))}" 등 연관 키워드를 태그로 활용해 검색 및 추천 알고리즘 매칭 범위를 넓혔습니다.`);
+  f.push(`<b>[제목 심리 트리거]</b> "${escapeHtml(video.title)}"는 정보 격차(정보를 다 주지 않음) + 감정 자극 단어 조합으로, 썸네일과 함께 0.5초 내 클릭 여부를 결정짓는 구조로 설계되어 있습니다.`);
+  return f;
+}
+
+/* ===================== CONCEPT ===================== */
+const ANGLE_BANK = {
+  curiosity:{high:`{{T}}의 숨겨진 이유를 시청자가 직접 "추리"하게 만드는 단계적 공개 구성 — 정보를 조금씩 노출하며 댓글로 예측을 유도하고, 마지막에 반전을 공개해 토론을 촉발합니다.`,
+             low:`{{T}}에 대한 궁금증을 훅 직후 바로 해소해주는 압축형 정보 전달 — 핵심 답을 먼저 제시하고 근거를 짧게 덧붙여 이탈 없이 완시청을 유도합니다.`},
+  list:{high:`{{T}} 관련 항목을 "당신의 선택은?" 식 순위 논쟁형으로 재구성 — 댓글에서 서로의 순위를 다투게 만들어 참여를 유도합니다.`,
+        low:`{{T}} 핵심 정보를 숫자로 압축한 실용 체크리스트형 — 저장·재시청을 유도하는 명확한 구조로 설계합니다.`},
+  transform:{high:`{{T}}의 변화 과정을 시청자가 자신의 상황과 비교하도록 유도하는 몰입형 서사 — "나도 해볼까"라는 댓글 반응을 촉발합니다.`,
+             low:`{{T}}의 전후 결과를 결과→과정 요약 순으로 빠르게 보여주는 임팩트 압축형 — 짧은 시간 안에 만족감을 전달합니다.`},
+  controversy:{high:`{{T}}에 대한 두 입장을 균형 있게 제시하고 판단을 시청자에게 맡기는 토론 유도형 — 댓글 논쟁을 통한 2차 확산을 노립니다.`,
+               low:`{{T}}에 대한 흔한 오해를 짧고 명확하게 정정해주는 팩트체크형 — "정확한 정보 제공자" 포지셔닝에 집중합니다.`},
+  tutorial:{high:`{{T}} 실전 적용 후기를 함께 담아 시청자가 자신의 결과를 댓글로 공유하도록 유도하는 참여형 튜토리얼.`,
+            low:`{{T}}을(를) 따라하기만 하면 되는 명확한 단계별 가이드형 — 저장 버튼을 누르게 만드는 완결형 정보 전달.`},
+  emotion:{high:`{{T}}과(와) 관련된 시청자들의 사연을 함께 다루는 커뮤니티형 서사 — 댓글에서 자신의 이야기를 나누도록 유도합니다.`,
+           low:`{{T}}에 대한 감정적 몰입을 짧고 강하게 전달하는 압축 서사형 — 시청 후 즉각적인 공유를 유도합니다.`},
+  challenge:{high:`{{T}} 챌린지에 시청자를 직접 초대하는 참여형 — 댓글/스티치로 따라 하도록 명확한 규칙을 제시합니다.`,
+             low:`{{T}} 챌린지 결과를 빠르게 보여주는 하이라이트형 — 시청 완료율에 집중한 짧고 강렬한 구성.`},
+  record:{high:`{{T}} 관련 이례적 기록을 근거와 함께 심층적으로 다뤄 신뢰도와 논의를 동시에 확보하는 심층 분석형.`,
+          low:`{{T}}의 놀라운 기록을 임팩트 있게 압축 전달하는 하이라이트형 — 짧고 강한 훅으로 조회수 극대화에 집중.`}
+};
+function generateConcept(video, pattern, topic){
+  const eng=engagementRatio(video), vel=velocityLabel(video), isShort=video.durationSec<=60;
+  const tier = eng>=1.5?'high':'low';
+  const bank = ANGLE_BANK[pattern.id]||ANGLE_BANK.curiosity;
+  const angle = (bank[tier]||bank.low).split('{{T}}').join(topic);
+  const why=[];
+  why.push(`후킹 구조 <b>"${pattern.label}"</b>가 원 영상 성공의 핵심 동인으로 분석되어, 이 구조의 심리적 트리거를 그대로 계승했습니다.`);
+  why.push(tier==='high'
+    ? `참여율 <b>${eng.toFixed(2)}%</b>로 평균 대비 높아 "의견을 남기고 싶어지는" 콘텐츠였습니다 — 그래서 <b>토론·공감 유도형</b> 각도를 채택했습니다.`
+    : `참여율 <b>${eng.toFixed(2)}%</b>로 조회 대비 참여는 낮아 "가볍게 소비·확산되는" 콘텐츠였습니다 — 그래서 <b>정보 압축·저장 유도형</b> 각도를 채택했습니다.`);
+  why.push((vel.tier==='S'||vel.tier==='A')
+    ? `게시 후 확산 속도가 <b>"${vel.label}"(${vel.tier}등급)</b>로 매우 빨라, 지금 바로 발행해야 트렌드 편승 효과를 극대화할 수 있는 타이밍입니다.`
+    : `확산 속도가 <b>"${vel.label}"(${vel.tier}등급)</b>로 완만해, 특정 시점에 종속되지 않는 에버그린 구성으로 설계해도 무방합니다.`);
+  why.push(isShort
+    ? `숏폼 포맷 특성상 첫 2초 이내 완결 훅이 필수이므로, 도입부에 결론을 암시하는 <b>원포인트 임팩트 구조</b>로 스크립트를 짰습니다.`
+    : `롱폼 포맷 특성상 초반 15초 훅 이후 챕터형 전개가 유리하므로, <b>단계적 논증 구조</b>로 스크립트를 짰습니다.`);
+  return {
+    pattern:pattern.label, angle, whyOptimal:why,
+    audience:`${topic}에 관심 있는 20~30대, 관련 정보를 짧고 임팩트 있게 소비하고 싶은 시청자`,
+    differentiation:`원 영상은 "${pattern.label}" 구조로 후킹에 성공했지만, 본 기획안은 동일 구조의 심리적 트리거만 차용하고 인물·배경·사례·대사·데이터는 100% 오리지널로 창작합니다. 특정 영상의 장면, 스크립트, 성우 톤, 편집 컷을 그대로 재현하지 않습니다.`
+  };
+}
+
+/* ===================== 조회수 최적화 설계 ===================== */
+const HOOK_BANK = {
+  curiosity:[
+    {line:`{{T}}, 여기서 다들 똑같은 실수를 합니다.`, why:'부정적 결과를 암시해 "나도 해당되나?" 자기확인 욕구를 자극합니다.'},
+    {line:`{{T}}에 대해 알고 계신 것, 절반은 틀렸습니다.`, why:'기존 지식을 부정해 인지부조화를 만들고 즉시 확인 욕구를 유발합니다.'},
+    {line:`이 이야기, 끝까지 보시면 생각이 바뀝니다.`, why:'변화를 약속하는 오픈루프로 완시청 동기를 초반에 심습니다.'}
+  ],
+  list:[
+    {line:`{{T}}에서 중요한 건 딱 세 가지입니다.`, why:'숫자를 제시해 소요 시간을 예측 가능하게 만들고 이탈 저항을 낮춥니다.'},
+    {line:`{{T}}, 이것만 알면 나머지는 안 봐도 됩니다.`, why:'효율 가치를 약속해 "저장" 행동을 유도합니다.'},
+    {line:`셋 중 마지막이 제일 중요합니다. 순서대로 갑니다.`, why:'마지막 항목에 가치를 몰아 완시청률을 끌어올립니다.'}
+  ],
+  transform:[
+    {line:`결과부터 보여드리겠습니다.`, why:'페이오프를 선공개해 "어떻게?"라는 과정 궁금증으로 시청을 이어갑니다.'},
+    {line:`딱 하나 바꿨는데, 이렇게 달라졌습니다.`, why:'적은 노력 대비 큰 변화라는 대비로 기대 이익을 극대화합니다.'},
+    {line:`처음엔 저도 반신반의했습니다.`, why:'화자의 의심을 공유해 시청자의 방어심리를 낮춥니다.'}
+  ],
+  controversy:[
+    {line:`{{T}}, 사실 이건 논란의 여지가 있습니다.`, why:'대립 구도를 예고해 자기 의견과 비교하려는 몰입을 만듭니다.'},
+    {line:`둘 중 어느 쪽이 맞다고 생각하세요?`, why:'직접 질문으로 댓글 참여를 초반부터 유도합니다.'},
+    {line:`많이들 이렇게 알고 계시는데, 실제는 다릅니다.`, why:'통념 반박으로 정보 격차를 만들어 클릭 후 이탈을 막습니다.'}
+  ],
+  tutorial:[
+    {line:`{{T}}, 순서만 지키면 실패할 수가 없습니다.`, why:'실패 불안을 해소해 끝까지 따라올 동기를 부여합니다.'},
+    {line:`준비물은 딱 이것뿐입니다.`, why:'진입장벽이 낮음을 즉시 보여줘 이탈을 방지합니다.'},
+    {line:`이 순서를 거꾸로 하면 시간만 버립니다.`, why:'손실 회피 심리를 자극해 정보 가치를 높입니다.'}
+  ],
+  emotion:[
+    {line:`이건 실제로 있었던 일입니다.`, why:'실화 프레임으로 몰입도와 신뢰도를 동시에 높입니다.'},
+    {line:`솔직히, 이 얘기는 꺼내기 조심스러웠습니다.`, why:'망설임을 드러내 진정성을 확보하고 다음 문장을 기대하게 합니다.'},
+    {line:`누군가에겐 사소하지만, 저에겐 아니었습니다.`, why:'개인적 의미를 강조해 공감 기반 몰입을 형성합니다.'}
+  ],
+  challenge:[
+    {line:`직접 해봤습니다. 규칙은 단순합니다.`, why:'실행 사실과 단순한 규칙으로 즉시 이해와 참여를 유도합니다.'},
+    {line:`과연 될까요? 지금부터 확인해보겠습니다.`, why:'결과 불확실성으로 끝까지 보게 만드는 서스펜스를 만듭니다.'},
+    {line:`실패하면 그대로 공개하겠습니다.`, why:'투명성 약속이 신뢰와 결과 기대를 동시에 높입니다.'}
+  ],
+  record:[
+    {line:`이런 기록은 저도 처음 봤습니다.`, why:'희소성 강조로 "놓치면 안 되는 정보"라는 긴급성을 부여합니다.'},
+    {line:`{{T}}, 기준이 바뀌는 수준입니다.`, why:'중요도를 격상시켜 정보 가치를 극대화합니다.'},
+    {line:`숫자부터 확인하고 시작하겠습니다.`, why:'데이터 선제시로 신뢰를 확보하고 근거 기대를 만듭니다.'}
+  ]
+};
+function generateHookVariants(topic, pattern){
+  const bank = HOOK_BANK[pattern.id]||HOOK_BANK.curiosity;
+  return bank.map((h,i)=>({
+    label:['A안 (기본 추천)','B안 (대체)','C안 (실험용)'][i],
+    line:h.line.split('{{T}}').join(topic),
+    why:h.why
+  }));
+}
+function generateRetentionPlan(sceneCount, isShort, topic, totalSec){
+  const plan=[];
+  if(isShort){
+    plan.push({at:'0.0~1.5초', what:`<b>결정적 훅</b> — 첫 프레임에 강한 비주얼 + 자막 동시 노출. 로고/인트로 절대 금지. 이 1.5초에서 이탈률의 60%가 결정됩니다.`});
+    plan.push({at:'1.5~3초', what:`<b>오픈루프 선언</b> — "끝에 반전이 있다"는 취지를 자막으로 명시해 스와이프 이탈을 차단합니다.`});
+    plan.push({at:'중간 지점', what:`<b>패턴 인터럽트</b> — 화면 전환·줌·효과음을 한 번 넣어 시각적 리듬을 깨고 주의를 재포착합니다.`});
+    plan.push({at:'마지막 2초', what:`<b>루프 유도</b> — 첫 장면과 이어지는 화면으로 마무리해 자동 반복 재생(루프)을 유도, 조회수를 배가시킵니다.`});
+    plan.push({at:'댓글 고정', what:`<b>질문형 고정 댓글</b> — "여러분은 어떻게 생각하세요?" 형태로 참여를 유도해 알고리즘 신호를 강화합니다.`});
+  } else {
+    plan.push({at:'0~15초', what:`<b>훅 + 약속</b> — 이 영상을 보면 무엇을 얻는지 명확히 선언합니다. 인트로 애니메이션은 15초 이후로 미루거나 삭제하세요.`});
+    plan.push({at:'15~40초', what:`<b>오픈루프 심기</b> — "마지막에 가장 중요한 걸 말씀드립니다" 형태로 완시청 동기를 초반에 설치합니다.`});
+    plan.push({at:`${Math.round(totalSec*0.3)}초 부근`, what:`<b>1차 재훅</b> — 첫 이탈 구간입니다. 새로운 정보나 화면 전환으로 리듬을 바꿔주세요.`});
+    plan.push({at:`${Math.round(totalSec*0.55)}초 부근`, what:`<b>2차 재훅 + 미니 페이오프</b> — 초반 약속의 일부를 여기서 갚아 신뢰를 확보하고 남은 시청을 유도합니다.`});
+    plan.push({at:`${Math.round(totalSec*0.8)}초 부근`, what:`<b>최대 페이오프</b> — 오픈루프를 여기서 회수합니다. 가장 강한 정보를 배치해 완시청률을 끌어올립니다.`});
+    plan.push({at:'마지막 20초', what:`<b>CTA + 다음 영상 유도</b> — 구독 요청은 짧게, 대신 관련 영상으로 연결해 세션 시간을 늘립니다.`});
+  }
+  return plan;
+}
+
+/* ===================== 완성 대본 엔진 ===================== */
+const BEAT_PLAN_LONG = [
+  {key:'hook',    name:'오프닝 훅',       goal:'3초 안에 이탈 차단 + 시청 이유 각인'},
+  {key:'promise', name:'약속 / 오픈루프',  goal:'끝까지 봐야 할 이유를 명시적으로 설치'},
+  {key:'context', name:'배경 · 맥락',      goal:'왜 지금 이 주제가 중요한지 납득시키기'},
+  {key:'point',   name:'핵심 포인트 전개', goal:'가장 실용적인 정보를 명확하게 전달'},
+  {key:'proof',   name:'근거 · 사례',      goal:'주장에 신뢰를 부여하고 반론을 차단'},
+  {key:'rehook',  name:'재훅 · 반전',      goal:'중간 이탈 구간에서 주의 재포착'},
+  {key:'apply',   name:'실전 적용',        goal:'시청자가 바로 행동할 수 있게 만들기'},
+  {key:'close',   name:'정리 · 클로징',    goal:'요약 + 참여 유도 + 다음 영상 연결'}
+];
+const BEAT_PLAN_SHORT = [
+  {key:'hook',    name:'훅 (0~2초)',      goal:'첫 프레임에서 스와이프 차단'},
+  {key:'promise', name:'문제 제기',        goal:'공감 포인트로 시청 지속 유도'},
+  {key:'point',   name:'핵심 정보',        goal:'단 하나의 메시지를 명확히 전달'},
+  {key:'proof',   name:'증거 · 임팩트',    goal:'"진짜네"라는 확신 주기'},
+  {key:'close',   name:'클로징 + CTA',    goal:'루프 유도 + 댓글 참여 유발'}
+];
+const NARRATION_BANK = {
+  promise:[
+    `그런데 여기서 대부분이 놓치는 지점이 하나 있습니다. 그게 뭔지, 마지막에 정확히 짚어드리겠습니다.`,
+    `사실 {{T}}{{EUL}} 제대로 이해하려면 순서가 중요합니다. 지금부터 그 순서대로 정리해드리겠습니다.`,
+    `이 영상 하나만 끝까지 보셔도 {{T}}에 대해 따로 찾아보실 일은 없을 겁니다.`
+  ],
+  context:[
+    `먼저 상황을 정리하고 가겠습니다. {{T}}{{I}} 지금처럼 주목받게 된 데에는 분명한 배경이 있습니다.`,
+    `왜 하필 지금 {{T}} 이야기가 나오는지부터 짚어보겠습니다. 여기를 알아야 뒤에 나올 내용이 이해가 됩니다.`,
+    `본론에 들어가기 전에, {{T}}{{EUL}} 둘러싼 흐름을 짧게 정리하겠습니다.`
+  ],
+  point:[
+    `첫 번째 핵심은 이겁니다. {{T}}에서 결과를 가르는 건 대부분 이 지점에서 결정됩니다.`,
+    `여기서부터가 본론입니다. {{T}}{{EUL}} 다룰 때 반드시 짚고 넘어가야 할 부분입니다.`,
+    `가장 많이 물어보시는 부분부터 답을 드리겠습니다.`,
+    `이 부분은 특히 중요합니다. 놓치면 앞의 내용이 의미가 없어집니다.`
+  ],
+  proof:[
+    `말로만 하면 와닿지 않으니, 실제로 어떤지 확인해보겠습니다.`,
+    `근거 없이 주장만 하면 의미가 없죠. 확인할 수 있는 부분만 짚어보겠습니다.`,
+    `실제 사례를 보면 차이가 훨씬 분명하게 드러납니다.`
+  ],
+  rehook:[
+    `여기까지도 충분히 의외인데, 사실 진짜는 지금부터입니다.`,
+    `그런데 이걸 반대로 뒤집어 보면, 이야기가 완전히 달라집니다.`,
+    `여기서 많은 분들이 예상하지 못한 부분이 나옵니다.`
+  ],
+  apply:[
+    `그럼 실제로 어떻게 적용하면 되는지, 바로 쓸 수 있는 형태로 정리해드리겠습니다.`,
+    `이론은 여기까지 하고, 오늘 바로 해보실 수 있는 것만 남기겠습니다.`,
+    `복잡하게 생각하실 필요 없습니다. 이 순서대로만 하시면 됩니다.`
+  ],
+  close:[
+    `정리하겠습니다. 오늘 {{T}}에 대해 말씀드린 것 중 하나만 기억하신다면, 방금 이 부분이었으면 좋겠습니다. 도움이 되셨다면 구독으로 알려주시고, 여러분의 경험은 댓글로 남겨주세요.`,
+    `여기까지가 {{T}}의 핵심입니다. 궁금한 점이나 다른 의견 있으시면 댓글로 남겨주세요. 다음 영상에서 더 깊이 다뤄보겠습니다.`,
+    `{{T}}, 오늘 내용이 도움이 되셨길 바랍니다. 관련해서 더 궁금하신 부분은 댓글로 알려주시면 다음 편에서 다루겠습니다.`
+  ]
+};
+const CAPTION_BANK = {
+  hook:['이거 모르면 손해','절반은 틀렸습니다','끝까지 보세요','실화입니다'],
+  promise:['핵심은 마지막에','순서가 중요합니다','3분이면 충분'],
+  context:['왜 지금인가','배경부터 정리','알아야 이해됨'],
+  point:['핵심 POINT','여기가 중요','결과를 가르는 것'],
+  proof:['실제로 확인','근거 공개','사례로 보기'],
+  rehook:['그런데 반전','진짜는 지금부터','예상 못한 부분'],
+  apply:['바로 적용법','오늘부터 가능','이 순서대로'],
+  close:['정리하면','한 줄 요약','댓글로 알려주세요']
+};
+/* 중간 비트 가중치 — 정보 밀도가 높아야 하는 구간(핵심/근거)에 씬을 더 배분 */
+const BEAT_WEIGHT = { promise:1, context:1.5, point:3, proof:2, rehook:1, apply:1.5 };
+function buildBeatSequence(sceneCount, isShort){
+  const plan = isShort?BEAT_PLAN_SHORT:BEAT_PLAN_LONG;
+  const first=plan[0], last=plan[plan.length-1], mid=plan.slice(1,-1);
+  if(sceneCount<=1) return [first];
+  if(sceneCount===2) return [first,last];
+  const need = sceneCount-2;
+  // 가중치 기반 최대잔여법으로 중간 비트에 씬 수를 배분
+  const weights = mid.map(b=>BEAT_WEIGHT[b.key]||1);
+  const sum = weights.reduce((a,b)=>a+b,0);
+  const raw = weights.map(w=>w/sum*need);
+  const alloc = raw.map(Math.floor);
+  let left = need - alloc.reduce((a,b)=>a+b,0);
+  raw.map((r,i)=>({i,frac:r-Math.floor(r)})).sort((a,b)=>b.frac-a.frac)
+     .forEach(x=>{ if(left>0){ alloc[x.i]++; left--; } });
+  // 배분이 0인 비트가 있고 씬이 비트 수보다 많으면 과다 배분 비트에서 1개 이관
+  if(need>=mid.length){
+    alloc.forEach((c,i)=>{
+      if(c===0){ const donor=alloc.indexOf(Math.max(...alloc)); if(alloc[donor]>1){ alloc[donor]--; alloc[i]++; } }
+    });
+  }
+  const seq=[first];
+  mid.forEach((b,i)=>{ for(let k=0;k<alloc[i];k++) seq.push(b); });
+  seq.push(last);
+  return seq.slice(0,sceneCount);
+}
+function fillTpl(tpl, topic){
+  return tpl.split('{{T}}').join(topic)
+            .split('{{EUL}}').join(hasJong(topic)?'을':'를')
+            .split('{{I}}').join(hasJong(topic)?'이':'가')
+            .split('{{EUN}}').join(hasJong(topic)?'은':'는');
+}
+function generateScript(video, concept, sceneCount, isShort, topic, totalSec, hookVariants){
+  const seq = buildBeatSequence(sceneCount, isShort);
+  const scenes=[]; let cursor=0;
+  const counts={};
+  // 반올림 오차로 합계가 목표 길이와 어긋나지 않도록 잔여 초를 앞 씬부터 1초씩 분배
+  const baseDur = Math.floor(totalSec/sceneCount);
+  let remainder = totalSec - baseDur*sceneCount;
+  for(let i=0;i<sceneCount;i++){
+    const beat = seq[i];
+    counts[beat.key]=(counts[beat.key]||0)+1;
+    const durSec = baseDur + (i<remainder?1:0);
+    let narration;
+    if(i===0){
+      narration = `${hookVariants[0].line} ${fillTpl('오늘은 {{T}}에 대해, 핵심만 정리해서 말씀드리겠습니다.', topic)}`;
+    } else if(i===sceneCount-1){
+      narration = fillTpl(pick(NARRATION_BANK.close, topic+i), topic);
+    } else {
+      const bank = NARRATION_BANK[beat.key]||NARRATION_BANK.point;
+      narration = fillTpl(bank[(counts[beat.key]-1)%bank.length], topic);
+    }
+    const capBank = CAPTION_BANK[beat.key]||CAPTION_BANK.point;
+    const onScreenText = i===0 ? fillTpl('{{T}}, 진짜 핵심은?', topic) : capBank[(counts[beat.key]-1)%capBank.length];
+    scenes.push({
+      n:i+1, beat:beat.name, beatKey:beat.key, goal:beat.goal,
+      startSec:cursor, durSec, narration, onScreenText,
+      direction: sceneDirection(beat.key, topic, isShort),
+      fillIn: sceneFillIn(beat.key, topic)
+    });
+    cursor += durSec;
+  }
+  return scenes;
+}
+function sceneDirection(key, topic, isShort){
+  const map={
+    hook:`가장 강렬한 비주얼을 첫 프레임에 배치. 인물이 있다면 표정 클로즈업, 없다면 결과물/핵심 오브젝트를 화면 가득. 자막은 즉시 노출.`,
+    promise:`화자 정면 미디엄샷 또는 목차 그래픽. 앞으로 다룰 내용을 시각적으로 예고.`,
+    context:`배경 설명용 B롤 또는 인포그래픽. 흐름·시간축을 보여주는 그래프나 타임라인 활용.`,
+    point:`핵심 키워드를 화면에 크게 강조. 화자 + 자막 + 보조 그래픽 조합.`,
+    proof:`데이터 시각화, 실제 화면 녹화, 비교 이미지 등 "확인 가능한 것"을 보여주는 장면.`,
+    rehook:`화면 전환 강하게. 색감·구도·속도 중 하나를 확 바꿔 시각적 리듬을 깨기.`,
+    apply:`단계별 자막 리스트 또는 체크리스트 그래픽. 따라 하기 쉽게 순서 명시.`,
+    close:`화자 정면 클로즈업 + 요약 자막. ${isShort?'마지막 프레임을 첫 장면과 유사하게 만들어 루프 유도.':'엔드카드/다음 영상 썸네일 노출.'}`
+  };
+  return map[key]||map.point;
+}
+function sceneFillIn(key, topic){
+  const map={
+    hook:`가장 강한 사실 1개 또는 결과 수치 1개를 훅 뒤에 바로 덧붙이면 이탈률이 크게 낮아집니다.`,
+    promise:`이 영상에서 시청자가 얻어갈 구체적 결과 1문장.`,
+    context:`${topic} 관련 시기·배경·계기 1~2문장 (뉴스, 통계, 개인 경험 중 택1).`,
+    point:`${topic}의 구체적 핵심 주장 1개 + 이를 뒷받침할 근거 1문장.`,
+    proof:`실제 수치·사례·직접 경험 중 최소 1개 (출처 표기 권장).`,
+    rehook:`앞의 내용을 뒤집거나 심화하는 의외의 사실 1개.`,
+    apply:`시청자가 오늘 바로 할 수 있는 행동 2~3단계.`,
+    close:`영상 전체를 한 문장으로 요약 + 댓글 질문 1개.`
+  };
+  return map[key]||map.point;
+}
+
+/* ===================== 스토리보드 / 프롬프트 ===================== */
+const CAMERA_BY_BEAT = {
+  hook:'타이트 클로즈업 (아이레벨)', promise:'미디엄샷 정면', context:'와이드 → 미디엄 푸시인',
+  point:'미디엄 클로즈업', proof:'디테일 클로즈업 / 화면 캡처', rehook:'로우앵글 또는 더치틸트',
+  apply:'오버헤드 또는 핸즈온 클로즈업', close:'미디엄 클로즈업 정면'
+};
+const LIGHT_BY_BEAT = {
+  hook:'하이컨트라스트 드라마틱 라이팅', promise:'소프트 키라이트 + 림라이트', context:'플랫 이븐 라이팅',
+  point:'소프트 키라이트 + 림라이트', proof:'밝고 균일한 조명(가독성 우선)', rehook:'컬러 그라데이션 / 강한 대비',
+  apply:'밝은 자연광 느낌', close:'따뜻한 소프트 라이팅'
+};
+const MOVE_BY_BEAT = {
+  hook:'고정 락오프 (즉시 인지)', promise:'천천히 푸시인', context:'수평 팬 또는 슬라이더 이동',
+  point:'고정 락오프', proof:'천천히 푸시인', rehook:'휩팬 또는 급속 줌',
+  apply:'고정 탑다운', close:'천천히 풀아웃'
+};
+function generateStoryboard(scenes, isShort){
+  return scenes.map((s,i)=>({
+    n:s.n, beat:s.beat, beatKey:s.beatKey,
+    camera: CAMERA_BY_BEAT[s.beatKey]||CAMERA_BY_BEAT.point,
+    lighting: LIGHT_BY_BEAT[s.beatKey]||LIGHT_BY_BEAT.point,
+    move: MOVE_BY_BEAT[s.beatKey]||MOVE_BY_BEAT.point,
+    composition: isShort?'9:16 세로 / 피사체 중앙, 자막은 하단 1/3 (UI 가림 주의)':'16:9 가로 / 삼분할 구도, 자막 하단 중앙',
+    sound: s.beatKey==='hook' ? '임팩트 스팅어 + BGM 즉시 시작 (페이드인 없이)'
+         : s.beatKey==='rehook' ? 'BGM 일시 정지 후 재시작 (주의 재포착)'
+         : s.beatKey==='close' ? 'BGM 볼륨 다운 + 아웃트로 사운드'
+         : 'BGM 유지, 키워드 강조 시 짧은 스팅어',
+    transition: i<scenes.length-1 ? (s.beatKey==='rehook'?'휩팬 전환':'하드컷') : (isShort?'첫 장면과 매치컷 (루프)':'엔드카드')
+  }));
+}
+const TRANS_CAM={'타이트 클로즈업 (아이레벨)':'tight eye-level close-up','미디엄샷 정면':'frontal medium shot','와이드 → 미디엄 푸시인':'wide shot pushing into medium','미디엄 클로즈업':'medium close-up','디테일 클로즈업 / 화면 캡처':'extreme detail close-up','로우앵글 또는 더치틸트':'low-angle dutch tilt','오버헤드 또는 핸즈온 클로즈업':'overhead hands-on close-up','미디엄 클로즈업 정면':'frontal medium close-up'};
+const TRANS_LIGHT={'하이컨트라스트 드라마틱 라이팅':'high-contrast dramatic lighting','소프트 키라이트 + 림라이트':'soft key light with rim light','플랫 이븐 라이팅':'flat even lighting','밝고 균일한 조명(가독성 우선)':'bright even lighting','컬러 그라데이션 / 강한 대비':'bold color gradient lighting','밝은 자연광 느낌':'bright natural daylight','따뜻한 소프트 라이팅':'warm soft lighting'};
+const TRANS_MOVE={'고정 락오프 (즉시 인지)':'static locked-off shot','천천히 푸시인':'slow push-in','수평 팬 또는 슬라이더 이동':'horizontal slider move','고정 락오프':'static locked-off shot','휩팬 또는 급속 줌':'whip pan with rapid zoom','고정 탑다운':'static top-down shot','천천히 풀아웃':'slow pull-out'};
+const NEGATIVE_PROMPT = 'text, watermark, logo, subtitles, extra fingers, deformed hands, blurry, low resolution, distorted face, duplicate person, cluttered background';
+function generateImagePrompts(storyboard, isShort, topic, style){
+  const aspect = isShort?'9:16 vertical':'16:9 widescreen';
+  return storyboard.map(s=>({
+    n:s.n, beat:s.beat,
+    en:`${style} scene for a video about "${topic}", ${TRANS_CAM[s.camera]||s.camera}, ${TRANS_LIGHT[s.lighting]||s.lighting}, ${TRANS_MOVE[s.move]||s.move}, clean uncluttered background with negative space for on-screen captions, professional color grading, sharp focus, highly detailed, ${aspect}, 4k`,
+    neg:NEGATIVE_PROMPT,
+    ko:`${topic} 영상용 장면 — ${s.camera}, ${s.lighting}, ${s.move}, 자막이 들어갈 여백 확보, ${aspect}`
+  }));
+}
+function generateVideoPrompts(storyboard, scenes, isShort, topic){
+  const aspect = isShort?'9:16':'16:9';
+  return storyboard.map((s,i)=>({
+    n:s.n, beat:s.beat, durSec:scenes[i].durSec,
+    en:`${TRANS_CAM[s.camera]||s.camera} of a scene about "${topic}". Camera motion: ${TRANS_MOVE[s.move]||s.move}. Lighting: ${TRANS_LIGHT[s.lighting]||s.lighting}. Subtle natural motion, cinematic, stable framing, ${scenes[i].durSec}s duration, ${aspect} aspect ratio, no text overlay.`
+  }));
+}
+
+/* ===================== 자막(SRT) / 나래이션 ===================== */
+/* 구형 사파리에 없는 lookbehind 정규식을 쓰지 않고 문장 단위로 나눈다 */
+function splitSentences(text){
+  const s=String(text||''); const out=[]; let cur='';
+  for(let i=0;i<s.length;i++){
+    cur+=s[i];
+    if('.?!'.indexOf(s[i])>-1 && (i+1>=s.length || /\s/.test(s[i+1]))){
+      if(cur.trim()) out.push(cur.trim());
+      cur='';
+    }
+  }
+  if(cur.trim()) out.push(cur.trim());
+  return out;
+}
+function srtTime(sec){
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=Math.floor(sec%60), ms=Math.round((sec-Math.floor(sec))*1000);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')},${String(ms).padStart(3,'0')}`;
+}
+/* 자막 한 줄이 너무 길지 않도록 어절 단위로 분할 (한국어 가독 기준 약 26자) */
+const SUB_MAX_CHARS = 26;
+function chunkForSubtitle(sentence){
+  const words = String(sentence).split(/\s+/).filter(Boolean);
+  const out=[]; let cur='';
+  words.forEach(w=>{
+    if(!cur){ cur=w; }
+    else if((cur+' '+w).length<=SUB_MAX_CHARS){ cur+=' '+w; }
+    else { out.push(cur); cur=w; }
+  });
+  if(cur) out.push(cur);
+  return out.length?out:[String(sentence)];
+}
+function generateSubtitles(scenes){
+  const cues=[]; let idx=1;
+  scenes.forEach(sc=>{
+    // 문장 → 가독 길이 청크로 분해한 뒤, 씬 길이를 글자수 비례로 배분
+    const chunks=[];
+    splitSentences(sc.narration).forEach(sent=>chunkForSubtitle(sent).forEach(c=>chunks.push(c)));
+    if(!chunks.length) return;
+    const total = chunks.reduce((a,c)=>a+c.length,0)||1;
+    let t = sc.startSec;
+    const sceneEnd = sc.startSec + sc.durSec;
+    chunks.forEach((c,i)=>{
+      // 읽기 속도(한국어 약 초당 6자) 기준 길이에 상·하한을 적용
+      let dur = Math.min(6, Math.max(1.2, sc.durSec*(c.length/total)));
+      if(i===chunks.length-1) dur = Math.min(dur, Math.max(1.2, sceneEnd-t));
+      const end = Math.min(t+dur, sceneEnd);
+      if(end>t) cues.push({i:idx++, start:t, end, text:c});
+      t = end;
+    });
+  });
+  return cues;
+}
+function subtitlesToSRT(cues){
+  return cues.map(c=>`${c.i}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n`).join('\n');
+}
+function generateNarrationScript(scenes, topic){
+  const lines = scenes.map(s=>`[씬 ${s.n} · ${s.beat} · ${fmtDur(s.startSec)}~${fmtDur(s.startSec+s.durSec)}]\n${s.narration}`);
+  return {
+    full: lines.join('\n\n'),
+    plain: scenes.map(s=>s.narration).join(' '),
+    guide:[
+      '톤앤매너: 신뢰감 있되 과장 없는 톤. 문장 끝을 흐리지 말고 명확하게 끊어주세요.',
+      '속도: 한국어 기준 분당 330~360자. 훅 구간은 약간 빠르게, 핵심 포인트는 0.9배속으로 또박또박.',
+      '강조: 각 씬의 첫 문장 마지막 단어에 살짝 힘을 주면 자막 타이밍과 잘 맞습니다.',
+      '호흡: 씬이 바뀌는 지점에서 0.3~0.5초 쉬어주세요. 편집 시 컷 붙이기가 훨씬 쉬워집니다.',
+      'TTS 사용 시: 문장 사이 쉼표를 과하게 넣지 말고, 씬 단위로 나눠서 생성한 뒤 편집에서 붙이는 방식을 권장합니다.'
+    ]
+  };
+}
+
+/* ===================== 사운드 / 업로드 전략 ===================== */
+function generateSoundPlan(isShort, pattern){
+  return [
+    `<b>BGM 선택</b> — ${pattern.id==='emotion'?'잔잔한 피아노/스트링 계열':pattern.id==='challenge'?'업템포 퍼커션 계열':'미니멀 비트 또는 로파이 계열'}. 유튜브 오디오 라이브러리 또는 저작권 프리 음원만 사용하세요.`,
+    `<b>볼륨 밸런스</b> — 나래이션 -6dB 기준, BGM은 -22~-26dB로 확실히 낮춰야 말이 묻히지 않습니다.`,
+    `<b>훅 구간</b> — ${isShort?'첫 프레임부터 BGM 시작(페이드인 없이). 0.5초 내 임팩트 사운드 1개.':'0초부터 BGM 시작, 15초 지점에서 한 번 리듬 변화.'}`,
+    `<b>효과음</b> — 키워드 자막이 뜨는 순간에 짧은 "팝/스위시" 사운드. 과하면 피로하므로 영상당 ${isShort?'2~3회':'5~7회'} 이내로 제한.`,
+    `<b>마무리</b> — ${isShort?'마지막 0.5초는 BGM을 끊지 말고 유지해 루프 재생 시 이질감을 없앱니다.':'클로징에서 BGM 볼륨을 서서히 낮추고 엔드카드 사운드로 마무리.'}`
+  ];
+}
+function generateUploadStrategy(isShort, topic, vel){
+  const s=[];
+  s.push({at:'업로드 시간', body:`한국 시청자 기준 <b>평일 오후 6~8시</b> 또는 <b>주말 오전 10~11시</b>. ${vel.tier==='S'||vel.tier==='A'?'현재 트렌드 확산 속도가 빠르므로 <b>가급적 48시간 내 발행</b>을 권장합니다.':'에버그린 성격이므로 시간대만 맞추면 충분합니다.'}`});
+  s.push({at:'발행 직후 30분', body:`업로드 즉시 <b>질문형 고정 댓글</b>을 직접 작성하세요. 초기 댓글 참여가 알고리즘 노출에 직접적으로 작용합니다.`});
+  s.push({at:'첫 1시간', body:`커뮤니티 탭 포스트 또는 SNS로 <b>1차 유입</b>을 만들어주세요. 초기 CTR과 시청 지속시간이 이후 추천량을 좌우합니다.`});
+  s.push({at:'첫 24시간', body:`<b>CTR 4% 미만</b>이면 썸네일을 교체하고, <b>평균 시청 지속률 30% 미만</b>이면 도입부 15초를 재편집해 재업로드가 아닌 "썸네일/제목 변경"으로 대응하세요.`});
+  if(!isShort) s.push({at:'챕터 설정', body:`설명란에 <b>00:00 형식 타임스탬프</b>를 넣어 챕터를 만들면 탐색성이 좋아지고 평균 시청 시간이 늘어납니다.`});
+  s.push({at:'2차 활용', body:`${isShort?`이 쇼츠가 잘 나오면 같은 주제를 <b>롱폼으로 확장</b>해 시청 시간을 확보하세요.`:`핵심 구간(가장 강한 30~50초)을 잘라 <b>쇼츠로 재가공</b>하면 롱폼 유입 경로가 생깁니다.`}`});
+  return s;
+}
+function generatePolicyChecklist(){
+  return [
+    '인물·대사·장면 구성은 원본 영상을 재현하지 않고 100% 새로 창작되었습니다.',
+    '원본 영상의 실제 클립·음원·자막을 사용하지 않습니다 (직접 촬영/생성 소재만 사용).',
+    'BGM은 저작권 프리 음원 또는 유튜브 오디오 라이브러리 사용을 권장합니다.',
+    '통계·주장을 인용할 경우 출처를 영상 내 또는 설명란에 표기하세요.',
+    '제목/썸네일이 실제 내용과 다른 낚시성 정보가 아닌지 최종 검토하세요.',
+    'AI 생성 이미지·음성을 사용했다면 유튜브 업로드 시 "변형된 콘텐츠" 항목을 정직하게 표시하세요.',
+    '타 채널·인물을 특정해 비방하거나 초상권을 침해하는 요소가 없는지 확인하세요.'
+  ];
+}
+
+/* ===================== 썸네일 / 메타데이터 ===================== */
+const THUMB_VISUAL_BY_PATTERN = {
+  curiosity:{ko:'놀라거나 의아해하는 표정의 인물, 한 손으로 물음표/화살표를 가리키는 구도',en:'a person with a shocked, intrigued facial expression, one hand gesturing toward a glowing question mark'},
+  list:{ko:'번호 그래픽을 얹을 여백이 있는 정돈된 구도, 손가락으로 숫자를 세는 제스처',en:'a clean composition with clear space for a bold number graphic, subject counting on fingers'},
+  transform:{ko:'화면을 좌우로 나눈 비포/애프터 대비 구도',en:'a dramatic split-screen before-and-after composition'},
+  controversy:{ko:'붉은색과 푸른색 두 진영으로 나뉜 대비 구도',en:'a composition split into contrasting red and blue halves symbolizing opposing viewpoints'},
+  tutorial:{ko:'직접 손으로 시연하는 클로즈업, 도구/사물에 초점',en:'a close-up hands-on demonstration with tools in sharp focus'},
+  emotion:{ko:'감정이 드러나는 클로즈업 표정, 부드럽고 드라마틱한 조명',en:'a close-up emotional facial expression under soft dramatic lighting'},
+  challenge:{ko:'역동적인 동작 중간 포즈, 긴장감 있는 순간 포착',en:'a dynamic mid-action pose capturing a tense moment'},
+  record:{ko:'승리감 있는 포즈, 성취를 강조하는 강렬한 조명',en:'a triumphant pose with bold achievement-style lighting'}
+};
+function generateThumbnailSet(video, pattern, topic){
+  const v = THUMB_VISUAL_BY_PATTERN[pattern.id]||THUMB_VISUAL_BY_PATTERN.curiosity;
+  const isShort = video.durationSec<=60;
+  const aspect = isShort?'9:16 vertical':'16:9 widescreen';
+  const base = `bold high-contrast colors, dramatic rim lighting, rule-of-thirds composition, generous negative space on one side reserved for a short 3-5 word text overlay, vivid saturated color grading, sharp focus, professional YouTube thumbnail style, ${aspect}, no embedded text, no watermark, 4k`;
+  const variants = [
+    {label:'A안 — 인물 표정 중심 (기본 추천)', text:fillTpl('{{T}}\n진짜 이유는?',topic),
+     en:`YouTube thumbnail about "${topic}", ${v.en}, ${base}`,
+     why:'표정은 썸네일 CTR에 가장 크게 기여하는 요소입니다. 감정이 뚜렷할수록 클릭률이 올라갑니다.'},
+    {label:'B안 — 대비/비교 구도', text:fillTpl('이것 vs 저것\n{{T}}',topic),
+     en:`YouTube thumbnail about "${topic}", dramatic split-screen comparison composition with a clear visual contrast between two sides, ${base}`,
+     why:'좌우 대비 구도는 정보량을 직관적으로 전달해 "무엇을 비교하는지" 0.5초 만에 이해시킵니다.'},
+    {label:'C안 — 텍스트 임팩트형', text:fillTpl('{{T}}\n이건 몰랐다',topic),
+     en:`YouTube thumbnail about "${topic}", single bold central object on a clean gradient background with strong shadow, minimal composition, ${base}`,
+     why:'미니멀 구도는 작은 화면(모바일)에서 가독성이 가장 높아 쇼츠·모바일 노출에 유리합니다.'}
+  ];
+  return {variants, ko:`${topic} 소재 유튜브 썸네일 — ${v.ko}, 고대비 색감, 문구 여백 확보, ${aspect}`};
+}
+function generateMetadata(video, concept, topic, pattern, scenes){
+  const titles=[
+    fillTpl('{{T}}, 진짜 이유는 따로 있었습니다',topic),
+    fillTpl('{{T}} 완벽 정리 — 이것만 보면 끝',topic),
+    fillTpl('아무도 말해주지 않은 {{T}}의 진실',topic),
+    fillTpl('{{T}}, 3분 만에 핵심만',topic),
+    fillTpl('{{T}} 이렇게까지 될 줄은 몰랐습니다',topic)
+  ];
+  let chapters='';
+  if(video.durationSec>60){
+    chapters = scenes.map(s=>`${fmtDur(s.startSec)} ${s.beat}`).join('\n');
+  }
+  const desc = `${fillTpl('{{T}}에 대한 오리지널 콘텐츠입니다.',topic)}\n\n`+
+    (chapters?`⏱ 챕터\n${chapters}\n\n`:'')+
+    `이 영상에서 다루는 내용\n- ${topic}의 핵심 포인트\n- 실제 사례 기반 분석\n- 놓치기 쉬운 디테일 정리\n\n`+
+    `※ 본 콘텐츠는 트렌드 구조를 참고해 독자적으로 기획·제작한 오리지널 영상입니다.\n\n`+
+    `#${topic.replace(/[\s/]/g,'')} #트렌드 #정보`;
+  return {
+    titles, description:desc,
+    tags:[topic, topic+' 정리', topic+' 방법', '트렌드', '이슈', '꿀팁'],
+    pinnedComment: fillTpl('여러분은 {{T}}에 대해 어떻게 생각하세요? 경험 있으시면 댓글로 공유해주세요 👇',topic),
+    thumbnail: generateThumbnailSet(video, pattern, topic)
+  };
+}
+
+/* ===================== PACKAGE PIPELINE ===================== */
+const PKG_SCHEMA = 5;
+/* 저장된 패키지가 현재 앱 구조와 호환되는지 확인 */
+function isPackageCurrent(p){
+  return !!(p && p.schema===PKG_SCHEMA && p.narration && p.narration.plain && p.hookVariants
+            && p.retention && p.videoPrompts && p.subtitles && p.soundPlan && p.uploadPlan
+            && p.metadata && p.metadata.thumbnail && p.metadata.thumbnail.variants
+            && Array.isArray(p.script) && p.script.length && p.script[0].goal);
+}
+function targetDurationFor(isShort){ return isShort?45:300; }
+async function buildPackage(video, isShort, topic, sceneCount, totalSec){
+  const pattern = detectPattern(video);
+  const vel = velocityLabel(video);
+  totalSec = totalSec || targetDurationFor(isShort);
+  const factors = buildSuccessFactors(video, pattern);
+  const concept = generateConcept(video, pattern, topic);
+  const hookVariants = generateHookVariants(topic, pattern);
+  const retention = generateRetentionPlan(sceneCount, isShort, topic, totalSec);
+  const script = generateScript(video, concept, sceneCount, isShort, topic, totalSec, hookVariants);
+  const storyboard = generateStoryboard(script, isShort);
+  const imagePrompts = generateImagePrompts(storyboard, isShort, topic, 'cinematic photorealistic');
+  const videoPrompts = generateVideoPrompts(storyboard, script, isShort, topic);
+  const subtitles = generateSubtitles(script);
+  const narration = generateNarrationScript(script, topic);
+  const soundPlan = generateSoundPlan(isShort, pattern);
+  const uploadPlan = generateUploadStrategy(isShort, topic, vel);
+  const metadata = generateMetadata(video, concept, topic, pattern, script);
+  const checklist = generatePolicyChecklist();
+  return {
+    id:'pkg_'+Date.now(), schema:PKG_SCHEMA, createdAt:new Date().toISOString(), video, isShort, topic, sceneCount, totalSec,
+    pattern, factors, concept, hookVariants, retention, script, storyboard, imagePrompts, videoPrompts,
+    subtitles, narration, soundPlan, uploadPlan, metadata, checklist, aiEnhanced:false
+  };
+}
+
+/* ===================== AI 고도화 (선택) ===================== */
+async function aiComplete(system, user){
+  if(!STATE.aiKey) throw new Error('AI API 키가 설정되지 않았습니다.');
+  if(STATE.aiProvider==='gemini'){
+    const model = STATE.aiModel || 'gemini-2.0-flash';
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${STATE.aiKey}`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:user}]}],
+        generationConfig:{temperature:0.85, responseMimeType:'application/json'} })
+    });
+    const j = await r.json();
+    if(j.error) throw new Error(j.error.message);
+    return j.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  }
+  const model = STATE.aiModel || 'gpt-4o-mini';
+  const r = await fetch('https://api.openai.com/v1/chat/completions',{
+    method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+STATE.aiKey},
+    body:JSON.stringify({ model, temperature:0.85, response_format:{type:'json_object'},
+      messages:[{role:'system',content:system},{role:'user',content:user}] })
+  });
+  const j = await r.json();
+  if(j.error) throw new Error(j.error.message);
+  return j.choices?.[0]?.message?.content || '';
+}
+async function enhanceWithAI(pkg){
+  const system = `당신은 한국 유튜브 채널의 수석 작가입니다. 조회수와 시청 지속률을 극대화하는 완성된 영상 대본을 씁니다.
+규칙:
+1) 특정 기존 영상을 베끼지 말고 완전히 새로운 오리지널 내용을 창작하세요.
+2) 모든 문장은 성우가 그대로 읽을 수 있는 완성된 한국어여야 합니다. 대괄호 안내문이나 "여기에 내용을 넣으세요" 같은 플레이스홀더를 절대 쓰지 마세요.
+3) 확인되지 않은 구체적 통계·실명·날짜를 지어내지 마세요. 대신 일반적으로 참인 서술과 논리적 설명으로 채우세요.
+4) 반드시 지정된 JSON 형식으로만 답하세요.`;
+  const user = `주제: "${pkg.topic}"
+포맷: ${pkg.isShort?'유튜브 쇼츠(세로)':'유튜브 롱폼(가로)'}
+총 길이: 약 ${pkg.totalSec}초
+씬 개수: ${pkg.sceneCount}개
+차용할 후킹 구조: ${pkg.pattern.label}
+기획 방향: ${pkg.concept.angle}
+
+각 씬의 비트 구성은 다음과 같습니다:
+${pkg.script.map(s=>`씬${s.n}: ${s.beat} (약 ${s.durSec}초) — 목표: ${s.goal}`).join('\n')}
+
+아래 JSON 형식으로 답하세요:
+{
+  "scenes":[{"n":1,"narration":"성우가 그대로 읽을 완성된 내레이션 (2~4문장)","onScreenText":"화면에 띄울 짧은 자막 (8자 이내)"}],
+  "titles":["클릭률 높은 제목 5개"],
+  "description":"유튜브 설명란 전문",
+  "tags":["태그 8개"],
+  "pinnedComment":"참여를 유도하는 고정 댓글",
+  "thumbnailTexts":["썸네일 문구 3개 (각 5자 이내 2줄)"]
+}`;
+  const raw = await aiComplete(system, user);
+  let data;
+  try{ data = JSON.parse(raw); }
+  catch(e){
+    const m = raw.match(/\{[\s\S]*\}/);
+    if(!m) throw new Error('AI 응답을 해석하지 못했습니다.');
+    data = JSON.parse(m[0]);
+  }
+  if(Array.isArray(data.scenes)){
+    data.scenes.forEach(s=>{
+      const t = pkg.script.find(x=>x.n===s.n);
+      if(t){ if(s.narration) t.narration=s.narration; if(s.onScreenText) t.onScreenText=s.onScreenText; }
+    });
+  }
+  if(Array.isArray(data.titles)&&data.titles.length) pkg.metadata.titles=data.titles;
+  if(data.description) pkg.metadata.description=data.description;
+  if(Array.isArray(data.tags)&&data.tags.length) pkg.metadata.tags=data.tags;
+  if(data.pinnedComment) pkg.metadata.pinnedComment=data.pinnedComment;
+  if(Array.isArray(data.thumbnailTexts)){
+    data.thumbnailTexts.forEach((t,i)=>{ if(pkg.metadata.thumbnail.variants[i]) pkg.metadata.thumbnail.variants[i].text=t; });
+  }
+  pkg.subtitles = generateSubtitles(pkg.script);
+  pkg.narration = generateNarrationScript(pkg.script, pkg.topic);
+  pkg.aiEnhanced = true;
+  return pkg;
+}
+
+/* ===================== 전자동 제작 파이프라인 ===================== */
+/* 단가는 2026년 1월 기준 공개 가격. 실제 청구액은 OpenAI 사용량 페이지에서 확인하세요. */
+const PRICE = {
+  usdKrw: 1400,
+  chat:{in:0.15/1e6, out:0.60/1e6},           // gpt-4o-mini
+  image:{'1024x1024':0.040,'1792x1024':0.080,'1024x1792':0.080}, // dall-e-3 standard
+  tts: 15/1e6                                   // tts-1, 문자당
+};
+function imageSizeFor(pkg, mode){
+  if(mode==='square') return '1024x1024';
+  return pkg.isShort ? '1024x1792' : '1792x1024';
+}
+/* 이미지·음성 생성은 OpenAI 전용. Gemini 키로는 대본만 가능하다. */
+function mediaAvailable(){ return !!STATE.aiKey && STATE.aiProvider==='openai'; }
+function autoDefaults(pkg){
+  const media=mediaAvailable();
+  return { script:true, images:media, audio:media, subtitle:true, bundle:true,
+           imageCount:Math.min(pkg.sceneCount,5), imageMode:'aspect', voice:'nova' };
+}
+function estimateCost(pkg, o){
+  let usd=0; const b={};
+  if(o.script){ b.script = 1500*PRICE.chat.in + 3000*PRICE.chat.out; usd+=b.script; }
+  if(o.images){ b.images = o.imageCount * PRICE.image[imageSizeFor(pkg,o.imageMode)]; usd+=b.images; }
+  if(o.audio){ const chars=pkg.narration.plain.length; b.audio = chars*PRICE.tts; usd+=b.audio; }
+  return { usd, krw:Math.round(usd*PRICE.usdKrw), breakdown:b };
+}
+function krw(usd){ return Math.round(usd*PRICE.usdKrw).toLocaleString(); }
+
+async function openaiImage(prompt, size){
+  const r = await fetch('https://api.openai.com/v1/images/generations',{
+    method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+STATE.aiKey},
+    body:JSON.stringify({ model:'dall-e-3', prompt, n:1, size, quality:'standard', response_format:'b64_json' })
+  });
+  const j = await r.json();
+  if(j.error) throw new Error(j.error.message);
+  const b64 = j.data && j.data[0] && j.data[0].b64_json;
+  if(!b64) throw new Error('이미지 응답이 비어 있습니다');
+  return b64;
+}
+async function openaiSpeech(text, voice){
+  const r = await fetch('https://api.openai.com/v1/audio/speech',{
+    method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+STATE.aiKey},
+    body:JSON.stringify({ model:'tts-1', voice:voice||'nova', input:text, response_format:'mp3' })
+  });
+  if(!r.ok){
+    let m='음성 생성 실패';
+    try{ const j=await r.json(); m=j.error?.message||m; }catch(e){}
+    throw new Error(m);
+  }
+  return await r.blob();
+}
+function b64ToUint8(b64){
+  const bin=atob(b64); const arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return arr;
+}
+function uploadInfoText(pkg){
+  return `[업로드 정보]\n\n■ 제목 (추천)\n${pkg.metadata.titles[0]}\n\n■ 제목 후보\n`+
+    pkg.metadata.titles.slice(1).map(t=>'- '+t).join('\n')+
+    `\n\n■ 설명란 (그대로 붙여넣기)\n${pkg.metadata.description}\n\n■ 태그\n${pkg.metadata.tags.join(', ')}\n\n`+
+    `■ 업로드 직후 남길 고정 댓글\n${pkg.metadata.pinnedComment}\n\n`+
+    `■ 썸네일 문구\n${pkg.metadata.thumbnail.variants[0].text}\n\n■ 썸네일 이미지 프롬프트\n${pkg.metadata.thumbnail.variants[0].en}\n`;
+}
+function editOrderText(pkg, hasImg, hasAudio){
+  const L=[];
+  L.push(`[편집 순서 안내]\n`);
+  L.push(`1) CapCut(또는 클립챔프)를 열고 새 프로젝트를 ${pkg.isShort?'9:16 세로':'16:9 가로'}로 만듭니다.`);
+  if(hasImg) L.push(`2) images 폴더의 이미지를 씬 번호 순서대로 타임라인에 올립니다.`);
+  else L.push(`2) 준비한 영상/이미지를 씬 번호 순서대로 타임라인에 올립니다.`);
+  if(hasAudio) L.push(`3) audio 폴더의 음성 파일을 같은 순서로 아래 트랙에 올립니다. 각 이미지 길이를 음성 길이에 맞춰 늘려주세요.`);
+  else L.push(`3) 나래이션을 녹음하거나 TTS로 만들어 아래 트랙에 올립니다.`);
+  L.push(`4) 자막.srt 파일을 불러옵니다. (CapCut: 텍스트 → 자막 가져오기)`);
+  L.push(`5) BGM을 깔고 나래이션보다 확실히 작게(-22dB 이하) 줄입니다.`);
+  L.push(`6) 내보내기 → 유튜브 업로드 → 업로드정보.txt 내용을 붙여넣습니다.\n`);
+  L.push(`■ 씬별 길이 참고`);
+  pkg.script.forEach(s=>L.push(`씬${String(s.n).padStart(2,'0')}  ${fmtDur(s.startSec)} ~ ${fmtDur(s.startSec+s.durSec)}  (${s.durSec}초)  ${s.beat}`));
+  return L.join('\n');
+}
+async function buildBundle(pkg, images, audios){
+  if(typeof JSZip==='undefined') throw new Error('압축 라이브러리를 불러오지 못했습니다');
+  const zip=new JSZip();
+  zip.file('00_제작가이드.txt', pkgToText(pkg));
+  zip.file('01_자막.srt', subtitlesToSRT(pkg.subtitles));
+  zip.file('02_나래이션_전체.txt', pkg.narration.full);
+  zip.file('03_업로드정보.txt', uploadInfoText(pkg));
+  zip.file('04_편집순서.txt', editOrderText(pkg, images.length>0, audios.length>0));
+  zip.file('05_이미지프롬프트.txt', bulkImagePrompts(pkg));
+  zip.file('06_영상생성프롬프트.txt', bulkVideoPrompts(pkg));
+  if(images.length){ const f=zip.folder('images'); images.forEach(im=>f.file(`씬${String(im.n).padStart(2,'0')}.png`, im.bytes)); }
+  if(audios.length){ const f=zip.folder('audio'); audios.forEach(a=>f.file(`씬${String(a.n).padStart(2,'0')}.mp3`, a.blob)); }
+  return await zip.generateAsync({type:'blob'});
+}
+
+const AUTO = { running:false, images:[], audios:[], zipBlob:null };
+function logRow(id, status, detail){
+  const row=document.querySelector(`[data-log="${id}"]`); if(!row) return;
+  row.classList.remove('run','ok','err','skip'); row.classList.add(status);
+  const ico=row.querySelector('.rl-ico');
+  ico.textContent = status==='ok'?'✓':status==='err'?'!':status==='skip'?'–':'●';
+  if(detail) row.querySelector('.rl-detail').textContent=detail;
+}
+async function runAutomation(pkg, o){
+  AUTO.running=true; AUTO.images=[]; AUTO.audios=[]; AUTO.zipBlob=null;
+  const runBtn=document.getElementById('runBtn'); if(runBtn){ runBtn.disabled=true; runBtn.textContent='⏳ 자동 제작 진행 중...'; }
+  document.getElementById('runLog').classList.add('show');
+  let failed=0;
+
+  // 1. AI 대본
+  if(o.script){
+    logRow('script','run','호출 중');
+    try{ const t=Date.now(); await enhanceWithAI(pkg); logRow('script','ok',((Date.now()-t)/1000).toFixed(1)+'초'); }
+    catch(e){ logRow('script','err',e.message.slice(0,60)); failed++; }
+  } else logRow('script','skip','건너뜀');
+
+  // 2. 씬 이미지
+  if(o.images){
+    const size=imageSizeFor(pkg,o.imageMode);
+    const targets=pkg.imagePrompts.slice(0,o.imageCount);
+    for(let i=0;i<targets.length;i++){
+      logRow('images','run',`${i+1}/${targets.length} 생성 중`);
+      try{
+        const b64=await openaiImage(targets[i].en, size);
+        AUTO.images.push({n:targets[i].n, bytes:b64ToUint8(b64), b64});
+      }catch(e){ logRow('images','err',`씬${targets[i].n}: ${e.message.slice(0,45)}`); failed++; break; }
+    }
+    if(AUTO.images.length===targets.length) logRow('images','ok',`${AUTO.images.length}장 완료`);
+    else if(AUTO.images.length) logRow('images','err',`${AUTO.images.length}장만 완료`);
+  } else logRow('images','skip','건너뜀');
+
+  // 3. 나래이션 음성
+  if(o.audio){
+    for(let i=0;i<pkg.script.length;i++){
+      logRow('audio','run',`${i+1}/${pkg.script.length} 합성 중`);
+      try{
+        const blob=await openaiSpeech(pkg.script[i].narration, o.voice);
+        AUTO.audios.push({n:pkg.script[i].n, blob});
+      }catch(e){ logRow('audio','err',e.message.slice(0,50)); failed++; break; }
+    }
+    if(AUTO.audios.length===pkg.script.length) logRow('audio','ok',`${AUTO.audios.length}개 완료`);
+    else if(AUTO.audios.length) logRow('audio','err',`${AUTO.audios.length}개만 완료`);
+  } else logRow('audio','skip','건너뜀');
+
+  // 4. 자막
+  logRow('subtitle','run','생성 중');
+  pkg.subtitles=generateSubtitles(pkg.script);
+  logRow('subtitle','ok',`${pkg.subtitles.length}개 큐`);
+
+  // 5. 인계 파일 묶음
+  if(o.bundle){
+    logRow('bundle','run','압축 중');
+    try{
+      AUTO.zipBlob=await buildBundle(pkg, AUTO.images, AUTO.audios);
+      logRow('bundle','ok',(AUTO.zipBlob.size/1048576).toFixed(1)+'MB');
+    }catch(e){ logRow('bundle','err',e.message.slice(0,50)); failed++; }
+  } else logRow('bundle','skip','건너뜀');
+
+  AUTO.running=false;
+  if(runBtn){ runBtn.disabled=false; runBtn.textContent='⚡ 전자동 실행'; }
+  STATE.currentPkg=pkg; render();
+  setTimeout(()=>{
+    const el=document.getElementById('autoResult'); if(el) el.scrollIntoView({block:'center'});
+  },120);
+  toast(failed? `일부 단계에서 오류가 발생했습니다 (${failed}건) — 로그를 확인하세요` : '🎉 전자동 제작 완료! 묶음 파일을 내려받으세요');
+}
+function renderAutoPanel(pkg){
+  if(!pkg.autoOpts) pkg.autoOpts=autoDefaults(pkg);
+  const o=pkg.autoOpts;
+  const c=estimateCost(pkg,o);
+  const size=imageSizeFor(pkg,o.imageMode);
+  const noKey=!STATE.aiKey;
+  const steps=[
+    {id:'script', name:'AI 대본 완성', desc:'주제에 맞는 내레이션으로 전면 재작성'},
+    {id:'images', name:'씬 이미지 생성', desc:`${o.imageCount}장 · ${size}`},
+    {id:'audio', name:'나래이션 음성 합성', desc:`씬별 MP3 ${pkg.sceneCount}개`},
+    {id:'subtitle', name:'자막 SRT 생성', desc:'타임코드 자동 계산'},
+    {id:'bundle', name:'인계 파일 묶음(ZIP)', desc:'편집 프로그램에 바로 넣을 폴더 구성'}
+  ];
+  const hasResult = AUTO.zipBlob || AUTO.images.length || AUTO.audios.length;
+  const media = mediaAvailable();
+  return `
+  <div class="auto-panel">
+    <h3>⚡ 전자동 제작</h3>
+    <div class="auto-sub">${noKey
+      ? '이 기능은 <b>OpenAI API 키</b>가 필요합니다. ⚙ 설정에서 키를 입력하면 대본·이미지·음성이 자동 생성됩니다. (키 없이도 대본·자막·프롬프트는 무료로 만들어집니다)'
+      : (!media
+        ? '현재 <b>Gemini</b>로 설정되어 있어 <b>대본 완성만</b> 자동화됩니다. 이미지·음성 자동 생성은 OpenAI 키에서만 지원되며, 이미지는 프롬프트를 복사해 원하는 도구에서 만드시면 됩니다.'
+        : '버튼 한 번이면 <b>대본 → 이미지 → 음성 → 자막 → 묶음 파일</b>까지 자동으로 이어집니다. 완료 후엔 편집 프로그램에 폴더를 넣기만 하면 됩니다.')}</div>
+
+    ${steps.map(s=>{
+      const mediaStep = (s.id==='images'||s.id==='audio');
+      if(mediaStep && !media) o[s.id]=false;
+      const on=o[s.id]; const locked=(s.id==='subtitle')||(mediaStep&&!media);
+      const cost = s.id==='script'? (o.script?`약 ${krw(c.breakdown.script||0)}원`:'—')
+                 : s.id==='images'? (o.images?`약 ${krw(c.breakdown.images||0)}원`:'—')
+                 : s.id==='audio' ? (o.audio?`약 ${krw(c.breakdown.audio||0)}원`:'—')
+                 : '무료';
+      const chkCls = (mediaStep&&!media) ? '' : (locked?'locked':(on?'on':''));
+      return `<div class="opt-row" ${(mediaStep&&!media)?'style="opacity:.45;"':''}>
+        <div class="opt-chk ${chkCls}" ${locked?'':`data-opt="${s.id}"`}>✓</div>
+        <div class="opt-name">${escapeHtml(s.name)}<small>${escapeHtml(s.desc)}</small></div>
+        ${s.id==='images'?`
+          <select data-optsel="imageCount">${[3,5,pkg.sceneCount].filter((v,i,a)=>a.indexOf(v)===i&&v<=pkg.sceneCount).map(n=>`<option value="${n}" ${n===o.imageCount?'selected':''}>${n}장</option>`).join('')}</select>
+          <select data-optsel="imageMode">
+            <option value="aspect" ${o.imageMode==='aspect'?'selected':''}>${pkg.isShort?'세로':'와이드'}(고품질)</option>
+            <option value="square" ${o.imageMode==='square'?'selected':''}>정사각(절반가)</option>
+          </select>`:''}
+        ${s.id==='audio'?`<select data-optsel="voice">${['nova','alloy','shimmer','echo','onyx','fable'].map(v=>`<option value="${v}" ${v===o.voice?'selected':''}>${v}</option>`).join('')}</select>`:''}
+        <div class="opt-cost ${cost==='무료'?'free':''}">${cost}</div>
+      </div>`;
+    }).join('')}
+
+    <div class="cost-total">
+      <div class="ct-l">예상 비용 합계</div>
+      <div class="ct-v">약 ${c.krw.toLocaleString()}원</div>
+      <div class="ct-note">$${c.usd.toFixed(3)} · 환율 1,400원 기준 · 2026년 1월 공개 단가 기준이라 실제 청구액은 OpenAI 사용량 페이지에서 확인해주세요. 자막·묶음 파일은 항상 무료입니다.</div>
+    </div>
+
+    <div class="auto-actions">
+      <button class="btn-run" id="runBtn" ${noKey?'disabled':''}>⚡ 전자동 실행</button>
+      ${media?`<button class="btn-test" id="testBtn">🔍 이미지 1장만 시험 (약 ${krw(PRICE.image[size])}원)</button>`:''}
+    </div>
+
+    <div class="run-log ${AUTO.running||hasResult?'show':''}" id="runLog">
+      ${steps.map(s=>`<div class="rl-row" data-log="${s.id}"><div class="rl-ico">●</div><div class="rl-name">${escapeHtml(s.name)}</div><div class="rl-detail">대기</div></div>`).join('')}
+    </div>
+
+    ${hasResult?`
+    <div id="autoResult" style="margin-top:18px;">
+      ${AUTO.zipBlob?`<button class="btn-run" id="zipDl" style="width:100%;">📦 제작 묶음 내려받기 (${(AUTO.zipBlob.size/1048576).toFixed(1)}MB)</button>`:''}
+      ${AUTO.images.length?`<div class="lbl-sm" style="margin-top:16px;">생성된 씬 이미지 ${AUTO.images.length}장</div>
+        <div class="asset-grid">${AUTO.images.map(im=>`<div class="asset"><img src="data:image/png;base64,${im.b64}" alt=""><div class="acap">씬 ${im.n}</div></div>`).join('')}</div>`:''}
+      ${AUTO.audios.length?`<div class="lbl-sm" style="margin-top:16px;">생성된 나래이션 ${AUTO.audios.length}개</div>
+        <div class="audio-list">${AUTO.audios.map(a=>{
+          // 렌더링마다 새 URL을 만들면 누수되므로 한 번만 생성해 재사용
+          if(!a.url) a.url=URL.createObjectURL(a.blob);
+          return `<div class="audio-row"><span>씬 ${a.n}</span><audio controls preload="none" src="${a.url}"></audio></div>`;
+        }).join('')}</div>`:''}
+    </div>`:''}
+  </div>`;
+}
+function bindAutoEvents(pkg){
+  if(!pkg.autoOpts) pkg.autoOpts=autoDefaults(pkg);
+  const o=pkg.autoOpts;
+  document.querySelectorAll('[data-opt]').forEach(el=>{
+    el.onclick=()=>{ o[el.dataset.opt]=!o[el.dataset.opt]; render(); };
+  });
+  document.querySelectorAll('[data-optsel]').forEach(sel=>{
+    sel.onchange=()=>{ const k=sel.dataset.optsel; o[k]= k==='imageCount'?parseInt(sel.value):sel.value; render(); };
+  });
+  const runBtn=document.getElementById('runBtn');
+  if(runBtn) runBtn.onclick=()=>{
+    if(AUTO.running) return;
+    const c=estimateCost(pkg,o);
+    if(!confirm(`전자동 제작을 시작합니다.\n\n예상 비용: 약 ${c.krw.toLocaleString()}원 (실제 청구는 OpenAI 계정)\n\n· AI 대본: ${o.script?'실행':'건너뜀'}\n· 씬 이미지: ${o.images?o.imageCount+'장':'건너뜀'}\n· 나래이션 음성: ${o.audio?pkg.sceneCount+'개':'건너뜀'}\n\n진행할까요?`)) return;
+    runAutomation(pkg,o);
+  };
+  const testBtn=document.getElementById('testBtn');
+  if(testBtn) testBtn.onclick=async ()=>{
+    const size=imageSizeFor(pkg,o.imageMode);
+    if(!confirm(`이미지 1장만 시험 생성합니다.\n예상 비용: 약 ${krw(PRICE.image[size])}원\n\nAPI 키와 연결이 정상인지 확인하는 용도입니다. 진행할까요?`)) return;
+    testBtn.disabled=true; testBtn.textContent='생성 중...';
+    try{
+      const b64=await openaiImage(pkg.imagePrompts[0].en, size);
+      AUTO.images=[{n:pkg.imagePrompts[0].n, bytes:b64ToUint8(b64), b64}];
+      render(); toast('연결 정상! 이미지가 생성되었습니다');
+    }catch(e){
+      testBtn.disabled=false; testBtn.textContent='🔍 이미지 1장만 시험';
+      toast('실패: '+e.message.slice(0,80));
+    }
+  };
+  const zipDl=document.getElementById('zipDl');
+  if(zipDl) zipDl.onclick=()=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(AUTO.zipBlob);
+    a.download=`제작묶음_${safeName(pkg)}.zip`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    toast('제작 묶음을 내려받았습니다');
+  };
+}
+
+/* ===================== 초보자 제작 가이드 ===================== */
+function bulkImagePrompts(pkg){
+  return pkg.imagePrompts.map(p=>`[씬 ${p.n} · ${p.beat}]\n${p.en}\n(제외할 요소) ${p.neg}`).join('\n\n');
+}
+function bulkVideoPrompts(pkg){
+  return pkg.videoPrompts.map(p=>`[씬 ${p.n} · ${p.beat} · ${p.durSec}초]\n${p.en}`).join('\n\n');
+}
+function bulkCaptions(pkg){
+  return pkg.script.map(s=>`씬${s.n} (${fmtDur(s.startSec)}): ${s.onScreenText}`).join('\n');
+}
+function estimateMinutes(pkg){
+  const base = pkg.isShort ? {script:3,voice:5,image:8,edit:15,thumb:5,upload:4} : {script:8,voice:10,image:15,edit:35,thumb:6,upload:6};
+  base.image = Math.max(base.image, Math.round(pkg.sceneCount*1.2));
+  return base;
+}
+const TOOLS = {
+  tts:[{n:'클로바더빙 (무료·한국어 최적)',u:'https://clovadubbing.naver.com'},{n:'TTSMaker (무료)',u:'https://ttsmaker.com/ko'}],
+  image:[{n:'Bing 이미지 크리에이터 (무료)',u:'https://www.bing.com/images/create'},{n:'Leonardo.ai (무료 크레딧)',u:'https://leonardo.ai'}],
+  edit:[{n:'CapCut (무료)',u:'https://www.capcut.com/ko-kr/'},{n:'클립챔프 (윈도우 기본)',u:'https://clipchamp.com'}],
+  thumb:[{n:'Canva (무료)',u:'https://www.canva.com/ko_kr/'}],
+  music:[{n:'유튜브 오디오 보관함',u:'https://studio.youtube.com'}],
+  upload:[{n:'유튜브 스튜디오',u:'https://studio.youtube.com'}]
+};
+function generateProductionSteps(pkg){
+  const t = estimateMinutes(pkg);
+  const isShort = pkg.isShort;
+  return [
+    {id:'script', icon:'📝', title:'대본에 내 이야기 채우기', min:t.script,
+     desc:`아래 <b>씬별 완성 대본</b>은 그대로 읽어도 됩니다. 다만 각 씬의 「이 씬에 더할 내용」에 <b>본인 경험·사례를 한두 문장씩</b> 넣으면 영상의 완성도가 확 올라갑니다. ${STATE.aiKey?'AI 키를 넣으셨으니 <b>🤖 AI로 대본 완성</b> 버튼을 누르면 이 작업이 자동으로 끝납니다.':'시간이 없다면 이 단계는 건너뛰고 그대로 진행해도 영상은 완성됩니다.'}`,
+     actions:[{label:'전체 대본 복사', copy:'fullScriptBox'}], tools:[]},
+    {id:'voice', icon:'🎙', title:'목소리(나래이션) 만들기', min:t.voice,
+     desc:`아래 버튼으로 나래이션 원고를 복사한 뒤, TTS 사이트에 붙여넣고 음성 파일을 내려받으세요. 직접 녹음하셔도 됩니다. <b>씬 단위로 나눠서 만들면 편집이 훨씬 쉽습니다.</b>`,
+     actions:[{label:'나래이션 원고 복사', copy:'narrPlain'}], tools:TOOLS.tts},
+    {id:'image', icon:'🖼', title:`장면 이미지 ${pkg.sceneCount}장 만들기`, min:t.image,
+     desc:`프롬프트 ${pkg.sceneCount}개를 <b>한 번에 복사</b>해서 이미지 생성 사이트에 씬 순서대로 하나씩 넣으면 됩니다. 직접 촬영하실 거라면 이 단계는 건너뛰고 스토리보드의 카메라 가이드를 참고하세요.`,
+     actions:[{label:`이미지 프롬프트 ${pkg.sceneCount}개 전체 복사`, act:'bulkImg'},{label:'영상 생성 프롬프트 전체 복사', act:'bulkVid'}], tools:TOOLS.image},
+    {id:'edit', icon:'✂️', title:'편집 프로그램에서 합치기', min:t.edit,
+     desc:`이미지 + 나래이션 음성을 순서대로 올리고, <b>자막 파일(.srt)을 그대로 불러오면 타이밍이 자동으로 맞춰집니다.</b> 화면에 큼직하게 띄울 강조 자막은 따로 복사해두세요. BGM은 나래이션보다 확실히 작게(-22dB 이하) 깔아주세요.`,
+     actions:[{label:'⬇ 자막 .srt 받기', act:'srt'},{label:'화면 강조 자막 전체 복사', act:'captions'}], tools:TOOLS.edit.concat(TOOLS.music)},
+    {id:'thumb', icon:'🎨', title:'썸네일 만들기', min:t.thumb,
+     desc:`<b>A안을 추천</b>합니다. 프롬프트로 배경 이미지를 만든 뒤, 디자인 툴에서 문구를 <b>아주 크게</b> 얹으세요. 휴대폰 화면에서도 읽히는지 꼭 확인하세요.`,
+     actions:[{label:'추천 썸네일 프롬프트 복사', act:'thumbPrompt'},{label:'썸네일 문구 복사', act:'thumbText'}], tools:TOOLS.thumb},
+    {id:'upload', icon:'🚀', title:'업로드하기', min:t.upload,
+     desc:`제목·설명·태그를 순서대로 복사해 붙여넣으세요. ${isShort?'세로 영상은 제목에 <b>#Shorts</b>를 넣으면 쇼츠로 인식됩니다.':'설명란에 챕터 타임스탬프가 이미 들어있어 그대로 붙여넣으면 챕터가 생깁니다.'} <b>업로드 직후 고정 댓글을 꼭 남기세요</b> — 초기 참여가 노출을 좌우합니다.`,
+     actions:[{label:'제목 복사', act:'title'},{label:'설명 복사', copy:'descBox'},{label:'태그 복사', act:'tags'},{label:'고정 댓글 복사', copy:'pinnedBox'}], tools:TOOLS.upload}
+  ];
+}
+function stepStorageKey(pkg){ return 'yts_steps_'+pkg.id; }
+function getStepState(pkg){
+  try{ return JSON.parse(localStorage.getItem(stepStorageKey(pkg))||'{}'); }catch(e){ return {}; }
+}
+function setStepState(pkg, st){ try{ localStorage.setItem(stepStorageKey(pkg), JSON.stringify(st)); }catch(e){} }
+function renderGuideHtml(pkg){
+  const steps = generateProductionSteps(pkg);
+  const done = getStepState(pkg);
+  const doneCount = steps.filter(s=>done[s.id]).length;
+  const pct = Math.round(doneCount/steps.length*100);
+  const totalMin = steps.reduce((a,s)=>a+s.min,0);
+  const remainMin = steps.filter(s=>!done[s.id]).reduce((a,s)=>a+s.min,0);
+  return `
+  <div class="guide">
+    <div class="guide-head">
+      <h3>🚀 이대로만 따라 하시면 영상이 완성됩니다</h3>
+      <div class="mode-toggle"><span>초보자 모드</span><div class="switch ${STATE.beginnerMode?'on':''}" id="beginnerSwitch"></div></div>
+    </div>
+    <div class="guide-sub">총 <b>6단계 · 약 ${totalMin}분</b>이면 업로드까지 끝납니다. ${doneCount?`남은 시간 약 <b>${remainMin}분</b>.`:'아래 순서대로 버튼만 눌러서 진행하세요.'}</div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="progress-txt">${doneCount}/${steps.length} 완료</div>
+    </div>
+    <div class="reco-box">
+      <div class="rtitle">✓ 고민하지 마세요 — 분석 결과 이 조합을 추천합니다</div>
+      <div class="reco-row"><div class="rk">첫 대사</div><div class="rv">${escapeHtml(pkg.hookVariants[0].line)}</div></div>
+      <div class="reco-row"><div class="rk">제목</div><div class="rv">${escapeHtml(pkg.metadata.titles[0])}</div></div>
+      <div class="reco-row"><div class="rk">썸네일</div><div class="rv">${escapeHtml(pkg.metadata.thumbnail.variants[0].label)} — 문구 "${escapeHtml(pkg.metadata.thumbnail.variants[0].text.replace(/\n/g,' / '))}"</div></div>
+      <div class="reco-row"><div class="rk">길이</div><div class="rv">${fmtDur(pkg.totalSec)} · ${pkg.sceneCount}개 장면</div></div>
+    </div>
+    ${steps.map((s,i)=>`
+      <div class="gstep ${done[s.id]?'done':''}" data-step="${s.id}">
+        <div class="gs-check" data-stepcheck="${s.id}" role="checkbox" tabindex="0" aria-checked="${done[s.id]?'true':'false'}" aria-label="${escapeHtml(s.title)} 완료 표시">✓</div>
+        <div class="gs-main">
+          <div class="gs-title">${s.icon} ${i+1}. ${escapeHtml(s.title)} <span class="gs-time">약 ${s.min}분</span></div>
+          <div class="gs-desc">${s.desc}</div>
+          <div class="gs-actions">
+            ${s.actions.map(a=>`<button class="gs-btn" ${a.copy?`data-copy="${a.copy}"`:`data-guide-act="${a.act}"`}>${escapeHtml(a.label)}</button>`).join('')}
+            ${s.tools.map(t=>`<a class="tool-link" href="${t.u}" target="_blank" rel="noopener">🔗 ${escapeHtml(t.n)}</a>`).join('')}
+          </div>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+/* ===================== RENDER: SEARCH ===================== */
+function renderSearch(){
+  const app=document.getElementById('app');
+  app.innerHTML=`
+  <div class="hero">
+    <div class="kicker">TREND → PRODUCTION-READY SCRIPT</div>
+    <h1 class="serif">주제 하나로, 오프닝부터 클로징까지<br>바로 찍을 수 있는 완성 대본</h1>
+    <p>최근 7일 급상승 트렌드를 분석해 성공 구조를 파악하고, 내레이션·자막(SRT)·씬 이미지·영상 생성 프롬프트·업로드 전략까지 한 번에 만들어냅니다.</p>
+    <div class="search-panel">
+      <div class="search-row">
+        <input type="text" id="topicInput" placeholder="예: 다이어트, 부업, 인테리어, 자기계발..." value="${escapeHtml(STATE.topic)}">
+        <button class="btn-primary" id="searchBtn">트렌드 검색</button>
+      </div>
+      <div class="filters-row">
+        <select id="regionSel">
+          <option value="KR" ${STATE.region==='KR'?'selected':''}>🇰🇷 대한민국</option>
+          <option value="US" ${STATE.region==='US'?'selected':''}>🇺🇸 미국</option>
+          <option value="JP" ${STATE.region==='JP'?'selected':''}>🇯🇵 일본</option>
+        </select>
+        <select id="langSel">
+          <option value="ko" ${STATE.lang==='ko'?'selected':''}>한국어</option>
+          <option value="en" ${STATE.lang==='en'?'selected':''}>English</option>
+          <option value="ja" ${STATE.lang==='ja'?'selected':''}>日本語</option>
+        </select>
+      </div>
+      <div class="hint">${STATE.demoMode ? '<b>데모 모드</b> — YouTube API 키 없이 샘플 데이터로 전체 기능을 체험할 수 있습니다. 실제 데이터는 ⚙ 설정에서 키 입력 후 사용하세요.' : '최근 7일 게시물 기준, 조회수 상위 롱폼 10개 · 쇼츠 10개를 분석합니다.'}</div>
+    </div>
+    <div class="chips">
+      ${['다이어트','부업/재테크','인테리어','자기계발','반려동물','여행','AI 활용법','연애'].map(t=>`<button class="chip" data-topic="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('')}
+    </div>
+  </div>`;
+  document.getElementById('searchBtn').onclick=doSearch;
+  document.getElementById('topicInput').addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+  document.getElementById('regionSel').onchange=e=>{ STATE.region=e.target.value; localStorage.setItem(LS.region,STATE.region); };
+  document.getElementById('langSel').onchange=e=>{ STATE.lang=e.target.value; localStorage.setItem(LS.lang,STATE.lang); };
+  app.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ document.getElementById('topicInput').value=c.dataset.topic; doSearch(); });
+}
+async function doSearch(){
+  const topic=document.getElementById('topicInput').value.trim();
+  if(!topic){ toast('주제를 입력해주세요'); return; }
+  if(!STATE.demoMode && !STATE.ytKey){ toast('YouTube API 키를 먼저 설정해주세요 (⚙ 설정)'); openSettings(); return; }
+  STATE.topic=topic; STATE.view='results'; STATE.loading=true; render();
+  try{
+    STATE.results = await fetchTrending(topic);
+    STATE.loading=false; render();
+  }catch(err){
+    STATE.loading=false; STATE.view='search'; render(); toast('검색 실패: '+err.message);
+  }
+}
+
+/* ===================== RENDER: RESULTS ===================== */
+function renderResults(){
+  const app=document.getElementById('app');
+  if(STATE.loading){
+    app.innerHTML=`<div class="empty-state"><div class="spinner"></div><div class="loading-msg">"${escapeHtml(STATE.topic)}" 최근 7일 트렌드 분석 중...</div></div>`;
+    return;
+  }
+  const {long, short}=STATE.results;
+  app.innerHTML=`
+  ${STATE.demoMode?`<div class="demo-banner" style="margin-top:24px;"><span><b>데모 모드로 표시 중</b> — 실제 유튜브 데이터가 아닌 샘플입니다.</span><button class="copy-btn" id="goSettings2">API 키 설정하기</button></div>`:''}
+  <div style="margin-top:${STATE.demoMode?'0':'24px'};display:flex;gap:10px;flex-wrap:wrap;">
+    <button class="btn-ghost" id="backSearch">← 다시 검색</button>
+    ${(long.length||short.length)?`<button class="btn-gold" id="quickStart">⚡ 1위 영상으로 바로 제작 시작</button>`:''}
+  </div>
+  <div class="section-title"><h2><span class="badge long">LONG</span> "${escapeHtml(STATE.topic)}" 롱폼 TOP ${long.length}<span class="count-pill">최근 7일 · 조회수순</span></h2></div>
+  ${long.length? `<div class="grid">${long.map((v,i)=>vcardHtml(v,i,false)).join('')}</div>` : `<div class="empty-state">최근 7일 내 조건에 맞는 롱폼 영상을 찾지 못했습니다.</div>`}
+  <div class="section-title"><h2><span class="badge short">SHORT</span> "${escapeHtml(STATE.topic)}" 쇼츠 TOP ${short.length}<span class="count-pill">최근 7일 · 조회수순</span></h2></div>
+  ${short.length? `<div class="grid">${short.map((v,i)=>vcardHtml(v,i,true)).join('')}</div>` : `<div class="empty-state">최근 7일 내 조건에 맞는 쇼츠 영상을 찾지 못했습니다.</div>`}`;
+  document.getElementById('backSearch').onclick=()=>{ STATE.view='search'; render(); };
+  const gs=document.getElementById('goSettings2'); if(gs) gs.onclick=openSettings;
+  const qs=document.getElementById('quickStart');
+  if(qs) qs.onclick=async ()=>{
+    const top = long.length? long[0] : short[0];
+    await openVideo(top, !long.length);
+    setTimeout(()=>{ const el=document.querySelector('.auto-panel'); if(el) el.scrollIntoView({block:'start'}); },150);
+  };
+  app.querySelectorAll('.vcard').forEach(el=>{
+    el.onclick=()=>{
+      const isShort=el.dataset.short==='1';
+      const v=(isShort?STATE.results.short:STATE.results.long).find(x=>x.id===el.dataset.id);
+      if(v) openVideo(v,isShort);
+    };
+  });
+}
+function vcardHtml(v,i,isShort){
+  const fb = `https://placehold.co/${isShort?'405x720':'640x360'}/181c22/d9b25f?text=${encodeURIComponent(v.channel||'video')}`;
+  return `<div class="vcard ${isShort?'short':''}" data-id="${escapeHtml(v.id)}" data-short="${isShort?'1':'0'}">
+    <div class="thumb"><img src="${escapeHtml(v.thumb)}" loading="lazy" alt="" onerror="this.onerror=null;this.src='${fb}';">
+      <span class="rank">#${i+1}</span><span class="dur">${fmtDur(v.durationSec)}</span>
+      <div class="analyze-hint">🔍 클릭해서<br>완성 대본 생성</div>
+    </div>
+    <div class="body">
+      <p class="vtitle">${escapeHtml(v.title)}</p>
+      <div class="meta"><span class="views">▲ ${fmtNum(v.views)}회</span><span>${daysAgo(v.publishedAt)}</span></div>
+    </div>
+  </div>`;
+}
+
+/* ===================== OPEN VIDEO ===================== */
+/* 다른 영상으로 이동하면 이전 영상의 생성 결과물이 남지 않도록 초기화 */
+function resetAuto(){
+  AUTO.audios.forEach(a=>{ if(a.url) URL.revokeObjectURL(a.url); });
+  AUTO.running=false; AUTO.images=[]; AUTO.audios=[]; AUTO.zipBlob=null;
+}
+async function openVideo(video, isShort){
+  if(AUTO.running){ toast('자동 제작이 진행 중입니다. 완료 후 이동해주세요.'); return; }
+  resetAuto();
+  STATE.currentVideo=video; STATE.currentFormat=isShort?'short':'long';
+  STATE.view='detail'; STATE.currentPkg=null; STATE.pkgStep=1; render();
+  const sceneCount = isShort?5:10;
+  STATE.currentPkg = await buildPackage(video, isShort, STATE.topic, sceneCount, targetDurationFor(isShort));
+  STATE.pkgStep=8; render();
+}
+
+/* ===================== RENDER: DETAIL ===================== */
+const STEP_LABELS=['트렌드 분석','성공요인','오리지널 기획','완성 대본','스토리보드','이미지·영상','자막·나래이션','제작 패키지'];
+function renderDetail(){
+  const app=document.getElementById('app');
+  const v=STATE.currentVideo, isShort=STATE.currentFormat==='short', pkg=STATE.currentPkg;
+  const fb = `https://placehold.co/${isShort?'260x462':'440x248'}/181c22/d9b25f?text=${encodeURIComponent(v.channel||'video')}`;
+  app.innerHTML=`
+  <div style="margin-top:24px;"><button class="btn-ghost" id="backResults">← 목록으로</button></div>
+  <div class="detail-header ${isShort?'short':''}">
+    <img src="${escapeHtml(v.thumb)}" alt="" onerror="this.onerror=null;this.src='${fb}';">
+    <div class="detail-info">
+      <h2>${escapeHtml(v.title)}</h2>
+      <div class="stat"><b>${escapeHtml(v.channel)}</b> · ${daysAgo(v.publishedAt)}</div>
+      <div class="stat-row">
+        <div class="stat">조회수 <b>${fmtNum(v.views)}</b></div>
+        <div class="stat">좋아요 <b>${fmtNum(v.likes)}</b></div>
+        <div class="stat">댓글 <b>${fmtNum(v.comments)}</b></div>
+        <div class="stat">길이 <b>${fmtDur(v.durationSec)}</b></div>
+      </div>
+      <div class="stat-row"><a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="btn-ghost" style="padding:8px 14px;font-size:12.5px;">원본 영상 보기 ↗</a></div>
+    </div>
+  </div>
+  <div class="stepper">${STEP_LABELS.map((l,i)=>{
+    const n=i+1, cls = n<STATE.pkgStep?'done':(n===STATE.pkgStep?'active':'');
+    return `<div class="step ${cls}"><span class="n">${n<STATE.pkgStep?'✓':n}</span>${l}</div>`;
+  }).join('')}</div>
+  <div id="pkgArea">${pkg? renderPackageHtml(pkg) : `<div class="empty-state"><div class="spinner"></div><div class="loading-msg">완성 대본 생성 중... (분석 → 기획 → 내레이션 → 자막 → 프롬프트)</div></div>`}</div>`;
+  document.getElementById('backResults').onclick=()=>{ STATE.view='results'; render(); };
+  if(pkg) bindPackageEvents(pkg);
+}
+function renderPackageHtml(pkg){
+  const isShort=pkg.isShort;
+  const sceneOpts=[3,5,7,10,12,15];
+  const durOpts = isShort?[{v:20,l:'20초'},{v:30,l:'30초'},{v:45,l:'45초'},{v:60,l:'60초'}]
+                        :[{v:180,l:'3분'},{v:300,l:'5분'},{v:480,l:'8분'},{v:600,l:'10분'}];
+  const adv = STATE.beginnerMode ? 'collapsible collapsed' : 'collapsible';
+  return `
+  ${renderAutoPanel(pkg)}
+  ${renderGuideHtml(pkg)}
+  <div class="ctrl-bar">
+    <div class="cgroup"><label>씬 개수</label>
+      <select id="sceneSel">${sceneOpts.map(n=>`<option value="${n}" ${n===pkg.sceneCount?'selected':''}>${n}개</option>`).join('')}</select></div>
+    <div class="cgroup"><label>목표 길이</label>
+      <select id="durSel">${durOpts.map(o=>`<option value="${o.v}" ${o.v===pkg.totalSec?'selected':''}>${o.l}</option>`).join('')}</select></div>
+    <button class="ai-btn" id="aiBtn" ${STATE.aiKey?'':'disabled'} title="${STATE.aiKey?'AI가 모든 씬의 내레이션을 완성합니다':'⚙ 설정에서 AI API 키를 입력하면 활성화됩니다'}">
+      ${STATE.aiWorking?'AI 작성 중...':'🤖 AI로 대본 완성'}</button>
+  </div>
+
+  <div class="pkg-section ${adv}">
+    <h3>📊 성공 방정식 분석 <span class="tag">${escapeHtml(pkg.pattern.label)}</span><span class="sec-hint">왜 이 영상이 떴는지 궁금할 때</span></h3>
+    <div class="sec-body"><ul class="factor-list">${pkg.factors.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+  </div>
+
+  <div class="pkg-section ${adv}">
+    <h3>💡 오리지널 기획안 <span class="tag">저작권 안전</span><span class="sec-hint">기획 의도가 궁금할 때</span></h3>
+    <div class="sec-body">
+    <div class="concept-box">
+      <div class="row"><b>차용 구조</b><span>${escapeHtml(pkg.concept.pattern)}</span></div>
+      <div class="row"><b>추천 기획안</b><span>${escapeHtml(pkg.concept.angle)}</span></div>
+      <div class="row"><b>타겟</b><span>${escapeHtml(pkg.concept.audience)}</span></div>
+      <div class="row"><b>차별화</b><span>${escapeHtml(pkg.concept.differentiation)}</span></div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="lbl-sm">왜 이 기획이 최적인가 — 데이터 기반 분석</div>
+      <ul class="factor-list">${pkg.concept.whyOptimal.map(w=>`<li>${w}</li>`).join('')}</ul>
+    </div>
+    </div>
+  </div>
+
+  <div class="pkg-section ${adv}">
+    <h3>🎯 조회수 최적화 설계 <span class="tag">이탈 방지</span><span class="sec-hint">훅을 바꿔보고 싶을 때</span></h3>
+    <div class="sec-body">
+    <div class="lbl-sm">오프닝 훅 3종 — A/B 테스트용</div>
+    ${pkg.hookVariants.map((h,i)=>`
+      <div class="scene-card">
+        <div class="scene-head"><div class="stitle"><span class="snum">${String.fromCharCode(65+i)}</span>${escapeHtml(h.label)}</div>
+          <button class="copy-btn" data-copytext="${escapeHtml(h.line)}">복사</button></div>
+        <div class="scene-body" style="grid-template-columns:1fr;">
+          <div class="sfield"><div class="lbl">첫 대사</div><div class="narration-box">${escapeHtml(h.line)}</div></div>
+          <div class="sfield"><div class="lbl">왜 효과적인가</div><div class="val">${escapeHtml(h.why)}</div></div>
+        </div>
+      </div>`).join('')}
+    <div class="lbl-sm" style="margin-top:18px;">구간별 이탈 방지 설계</div>
+    <div class="timeline">${pkg.retention.map(r=>`<div class="tl-row"><div class="tl-time">${escapeHtml(r.at)}</div><div class="tl-body">${r.what}</div></div>`).join('')}</div>
+    </div>
+  </div>
+
+  <div class="pkg-section">
+    <h3>🎬 씬별 완성 대본 <span class="tag">${pkg.sceneCount}개 씬 · 총 ${fmtDur(pkg.totalSec)}</span>${pkg.aiEnhanced?'<span class="tag ai">AI 완성본</span>':''}
+      <button class="copy-btn" data-copy="fullScriptBox" style="margin-left:auto;">전체 대본 복사</button></h3>
+    <div class="prompt-box" id="fullScriptBox" style="display:none;">${escapeHtml(pkg.narration.full)}</div>
+    ${pkg.script.map(s=>`
+    <div class="scene-card">
+      <div class="scene-head">
+        <div class="stitle"><span class="snum">${s.n}</span>${escapeHtml(s.beat)}</div>
+        <div class="sdur">${fmtDur(s.startSec)} ~ ${fmtDur(s.startSec+s.durSec)} (${s.durSec}초)</div>
+      </div>
+      <div class="scene-body">
+        <div class="sfield full"><div class="lbl">🎙 내레이션 — 그대로 읽으세요</div><div class="narration-box">${escapeHtml(s.narration)}</div></div>
+        <div class="sfield full"><div class="lbl">💬 화면 자막</div><div class="caption-box">${escapeHtml(s.onScreenText)}</div></div>
+        <div class="sfield"><div class="lbl">🎥 화면 연출 지시</div><div class="val">${escapeHtml(s.direction)}</div></div>
+        <div class="sfield"><div class="lbl">✍️ 이 씬에 더할 내용</div><div class="val">${escapeHtml(s.fillIn)}</div></div>
+        <div class="sfield full"><span class="goal-tag">🎯 씬 목표 — ${escapeHtml(s.goal)}</span></div>
+      </div>
+    </div>`).join('')}
+  </div>
+
+  <div class="pkg-section ${adv}">
+    <h3>🎥 스토리보드 · 카메라 가이드<span class="sec-hint">직접 촬영할 때 참고</span></h3>
+    <div class="sec-body">
+    ${pkg.storyboard.map(s=>`
+    <div class="scene-card">
+      <div class="scene-head"><div class="stitle"><span class="snum">${s.n}</span>${escapeHtml(s.beat)}</div><div class="sdur">${escapeHtml(s.composition)}</div></div>
+      <div class="scene-body">
+        <div class="sfield"><div class="lbl">카메라 앵글</div><div class="val">${escapeHtml(s.camera)}</div></div>
+        <div class="sfield"><div class="lbl">조명</div><div class="val">${escapeHtml(s.lighting)}</div></div>
+        <div class="sfield"><div class="lbl">카메라 무빙</div><div class="val">${escapeHtml(s.move)}</div></div>
+        <div class="sfield"><div class="lbl">사운드</div><div class="val">${escapeHtml(s.sound)}</div></div>
+        <div class="sfield full"><div class="lbl">다음 씬 전환</div><div class="val">${escapeHtml(s.transition)}</div></div>
+      </div>
+    </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="pkg-section">
+    <h3>🖼 씬별 이미지 생성 프롬프트 <span class="tag">Midjourney / DALL·E / SD</span>
+      <button class="copy-btn" data-guide-act="bulkImg" style="margin-left:auto;">전체 ${pkg.sceneCount}개 한번에 복사</button></h3>
+    ${pkg.imagePrompts.map(p=>`
+    <div class="scene-card">
+      <div class="scene-head"><div class="stitle"><span class="snum">${p.n}</span>${escapeHtml(p.beat)}</div>
+        <button class="copy-btn" data-copy="imgp-${p.n}">프롬프트 복사</button></div>
+      <div class="scene-body" style="grid-template-columns:1fr;">
+        <div class="sfield"><div class="lbl">Positive Prompt</div><div class="prompt-box sm" id="imgp-${p.n}">${escapeHtml(p.en)}</div></div>
+        <div class="sfield"><div class="lbl">Negative Prompt</div><div class="prompt-box sm">${escapeHtml(p.neg)}</div></div>
+      </div>
+    </div>`).join('')}
+  </div>
+
+  <div class="pkg-section ${adv}">
+    <h3>🎞 영상 생성 프롬프트 <span class="tag">Runway / Kling / Sora / Veo</span><span class="sec-hint">이미지 대신 AI 영상을 쓸 때</span></h3>
+    <div class="sec-body">
+    ${pkg.videoPrompts.map(p=>`
+    <div class="scene-card">
+      <div class="scene-head"><div class="stitle"><span class="snum">${p.n}</span>${escapeHtml(p.beat)} · ${p.durSec}초</div>
+        <button class="copy-btn" data-copy="vidp-${p.n}">복사</button></div>
+      <div class="scene-body" style="grid-template-columns:1fr;">
+        <div class="sfield"><div class="prompt-box sm" id="vidp-${p.n}">${escapeHtml(p.en)}</div></div>
+      </div>
+    </div>`).join('')}
+    </div>
+  </div>
+
+  <div class="pkg-section">
+    <h3>💬 자막 파일 (SRT) <span class="tag">${pkg.subtitles.length}개 큐</span>
+      <button class="copy-btn" id="srtDownload" style="margin-left:auto;">⬇ .srt 다운로드</button></h3>
+    <div class="prompt-box sm" style="max-height:260px;overflow:auto;" id="srtBox">${escapeHtml(subtitlesToSRT(pkg.subtitles).slice(0,2200))}${subtitlesToSRT(pkg.subtitles).length>2200?'\n\n... (전체 내용은 다운로드 파일에 포함)':''}</div>
+    <div class="hint" style="margin-top:10px;">유튜브 업로드 화면 → 자막 → "파일 업로드" → 이 .srt 파일을 그대로 올리면 타임코드까지 자동 적용됩니다.</div>
+  </div>
+
+  <div class="pkg-section">
+    <h3>🎙 나래이션 대본 <span class="tag">TTS / 성우용</span>
+      <button class="copy-btn" data-copy="narrPlain" style="margin-left:auto;">전체 복사</button></h3>
+    <div class="prompt-box" id="narrPlain" style="max-height:220px;overflow:auto;">${escapeHtml(pkg.narration.plain)}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button class="copy-btn" id="ttsPlay">▶ 브라우저로 미리 듣기</button>
+      <button class="copy-btn" id="ttsStop">■ 정지</button>
+    </div>
+    <div class="lbl-sm" style="margin-top:16px;">녹음 · TTS 가이드</div>
+    <ul class="factor-list info">${pkg.narration.guide.map(g=>`<li>${escapeHtml(g)}</li>`).join('')}</ul>
+  </div>
+
+  <div class="pkg-section ${adv}">
+    <h3>🔊 사운드 · BGM 설계<span class="sec-hint">소리 완성도를 높이고 싶을 때</span></h3>
+    <div class="sec-body"><ul class="factor-list">${pkg.soundPlan.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+  </div>
+
+  <div class="pkg-section">
+    <h3>📝 제목 · 설명 · 태그 · 썸네일</h3>
+    <div class="meta-grid">
+      <div>
+        <div class="lbl-sm">추천 제목 (택 1)</div>
+        ${pkg.metadata.titles.map(t=>`<div class="title-opt"><span>${escapeHtml(t)}</span><button class="copy-btn" data-copytext="${escapeHtml(t)}">복사</button></div>`).join('')}
+        <div class="lbl-sm" style="margin-top:14px;">고정 댓글</div>
+        <div class="prompt-box sm" id="pinnedBox">${escapeHtml(pkg.metadata.pinnedComment)}</div>
+        <button class="copy-btn" data-copy="pinnedBox" style="margin-top:8px;">고정 댓글 복사</button>
+      </div>
+      <div>
+        <div class="lbl-sm">설명란 (챕터 포함)</div>
+        <div class="prompt-box sm" id="descBox" style="max-height:220px;overflow:auto;">${escapeHtml(pkg.metadata.description)}</div>
+        <button class="copy-btn" data-copy="descBox" style="margin-top:8px;">설명 복사</button>
+        <div class="lbl-sm" style="margin-top:14px;">태그</div>
+        <div>${pkg.metadata.tags.map(t=>`<span class="tag-pill">${escapeHtml(t)}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="lbl-sm" style="margin-top:20px;">썸네일 3종 — A/B 테스트용</div>
+    ${pkg.metadata.thumbnail.variants.map((tv,i)=>`
+    <div class="scene-card">
+      <div class="scene-head"><div class="stitle"><span class="snum">${String.fromCharCode(65+i)}</span>${escapeHtml(tv.label)}</div>
+        <button class="copy-btn" data-copy="thumb-${i}">프롬프트 복사</button></div>
+      <div class="scene-body" style="grid-template-columns:1fr;">
+        <div class="sfield"><div class="lbl">썸네일 문구</div><div class="caption-box">${escapeHtml(tv.text)}</div></div>
+        <div class="sfield"><div class="lbl">이미지 생성 프롬프트</div><div class="prompt-box sm" id="thumb-${i}">${escapeHtml(tv.en)}</div></div>
+        <div class="sfield"><div class="lbl">선택 이유</div><div class="val">${escapeHtml(tv.why)}</div></div>
+      </div>
+    </div>`).join('')}
+  </div>
+
+  <div class="pkg-section">
+    <h3>🚀 업로드 · 첫 24시간 전략</h3>
+    <div class="timeline">${pkg.uploadPlan.map(u=>`<div class="tl-row"><div class="tl-time">${escapeHtml(u.at)}</div><div class="tl-body">${u.body}</div></div>`).join('')}</div>
+  </div>
+
+  <div class="pkg-section">
+    <h3>✅ 정책 · 저작권 안전 체크리스트</h3>
+    <ul class="checklist">${pkg.checklist.map(c=>`<li><span class="ok">✓</span>${escapeHtml(c)}</li>`).join('')}</ul>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn-gold" id="saveProjBtn">💾 프로젝트로 저장</button>
+    <button class="btn-ghost" id="exportPdfBtn">📄 PDF 내보내기</button>
+    <button class="btn-ghost" id="exportTxtBtn">📋 제작 패키지 TXT</button>
+    <button class="btn-ghost" id="exportSrtBtn">💬 자막 .srt</button>
+  </div>`;
+}
+function bindPackageEvents(pkg){
+  const rebuild = async ()=>{
+    if(AUTO.running){ toast('자동 제작이 진행 중입니다.'); return; }
+    const sc = parseInt(document.getElementById('sceneSel').value);
+    const du = parseInt(document.getElementById('durSel').value);
+    if(AUTO.images.length||AUTO.audios.length){
+      if(!confirm('씬 구성을 바꾸면 이미 생성한 이미지·음성이 대본과 어긋납니다.\n생성 결과물을 지우고 다시 만들까요?')){ render(); return; }
+    }
+    resetAuto();
+    toast('대본 재생성 중...');
+    STATE.currentPkg = await buildPackage(pkg.video, pkg.isShort, pkg.topic, sc, du);
+    render();
+  };
+  document.getElementById('sceneSel').onchange=rebuild;
+  document.getElementById('durSel').onchange=rebuild;
+
+  const aiBtn=document.getElementById('aiBtn');
+  if(aiBtn) aiBtn.onclick=async ()=>{
+    if(!STATE.aiKey){ toast('⚙ 설정에서 AI API 키를 입력해주세요'); openSettings(); return; }
+    STATE.aiWorking=true; aiBtn.disabled=true; aiBtn.textContent='AI 작성 중...';
+    try{
+      await enhanceWithAI(pkg);
+      STATE.aiWorking=false; render(); toast('AI가 모든 씬의 대본을 완성했습니다');
+    }catch(err){
+      STATE.aiWorking=false; aiBtn.disabled=false; aiBtn.textContent='🤖 AI로 대본 완성';
+      toast('AI 생성 실패: '+err.message);
+    }
+  };
+  document.getElementById('saveProjBtn').onclick=()=>{
+    if(!STATE.projects.find(p=>p.id===pkg.id)) STATE.projects.unshift(pkg);
+    saveProjects(); toast('프로젝트로 저장했습니다');
+  };
+  document.getElementById('exportPdfBtn').onclick=()=>exportPDF(pkg);
+  document.getElementById('exportTxtBtn').onclick=()=>exportText(pkg);
+  document.getElementById('exportSrtBtn').onclick=()=>exportSRT(pkg);
+  const srtDl=document.getElementById('srtDownload'); if(srtDl) srtDl.onclick=()=>exportSRT(pkg);
+
+  const ttsPlay=document.getElementById('ttsPlay'), ttsStop=document.getElementById('ttsStop');
+  if(ttsPlay) ttsPlay.onclick=()=>{
+    if(!('speechSynthesis' in window)){ toast('이 브라우저는 음성 미리듣기를 지원하지 않습니다'); return; }
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(pkg.narration.plain);
+    u.lang='ko-KR'; u.rate=1.05;
+    speechSynthesis.speak(u); toast('나래이션 미리듣기를 재생합니다');
+  };
+  if(ttsStop) ttsStop.onclick=()=>{ if('speechSynthesis' in window) speechSynthesis.cancel(); };
+
+  document.querySelectorAll('[data-copy]').forEach(btn=>{
+    btn.onclick=()=>{ const el=document.getElementById(btn.dataset.copy); if(el) copyToClipboard(el.textContent, btn); };
+  });
+  document.querySelectorAll('[data-copytext]').forEach(btn=>{
+    btn.onclick=()=>copyToClipboard(btn.dataset.copytext, btn);
+  });
+
+  bindAutoEvents(pkg);
+
+  /* --- 초보자 가이드 --- */
+  const bsw=document.getElementById('beginnerSwitch');
+  if(bsw) bsw.onclick=()=>{
+    STATE.beginnerMode=!STATE.beginnerMode;
+    localStorage.setItem('yts_beginner', STATE.beginnerMode?'1':'0');
+    render(); toast(STATE.beginnerMode?'초보자 모드 — 핵심 단계만 보여드립니다':'전문가 모드 — 모든 분석 항목을 펼칩니다');
+  };
+  document.querySelectorAll('[data-stepcheck]').forEach(el=>{
+    el.onkeydown=(e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); el.click(); } };
+    el.onclick=()=>{
+      const st=getStepState(pkg); const id=el.dataset.stepcheck;
+      st[id]=!st[id]; setStepState(pkg,st);
+      const row=el.closest('.gstep'); row.classList.toggle('done',!!st[id]);
+      el.setAttribute('aria-checked', st[id]?'true':'false');
+      const steps=generateProductionSteps(pkg);
+      const dc=steps.filter(s=>st[s.id]).length;
+      const fill=document.querySelector('.progress-fill'), txt=document.querySelector('.progress-txt');
+      if(fill) fill.style.width=Math.round(dc/steps.length*100)+'%';
+      if(txt) txt.textContent=`${dc}/${steps.length} 완료`;
+      if(dc===steps.length) toast('🎉 모든 단계 완료! 업로드까지 끝나셨네요.');
+    };
+  });
+  const GUIDE_ACTS = {
+    bulkImg:()=>bulkImagePrompts(pkg),
+    bulkVid:()=>bulkVideoPrompts(pkg),
+    captions:()=>bulkCaptions(pkg),
+    thumbPrompt:()=>pkg.metadata.thumbnail.variants[0].en,
+    thumbText:()=>pkg.metadata.thumbnail.variants[0].text,
+    title:()=>pkg.metadata.titles[0],
+    tags:()=>pkg.metadata.tags.join(', ')
+  };
+  document.querySelectorAll('[data-guide-act]').forEach(btn=>{
+    btn.onclick=()=>{
+      const a=btn.dataset.guideAct;
+      if(a==='srt'){ exportSRT(pkg); return; }
+      const fn=GUIDE_ACTS[a];
+      if(fn) copyToClipboard(fn(), btn);
+    };
+  });
+  /* 접이식 섹션 */
+  document.querySelectorAll('.pkg-section.collapsible h3').forEach(h=>{
+    h.onclick=(e)=>{ if(e.target.closest('button')) return; h.parentElement.classList.toggle('collapsed'); };
+  });
+}
+function copyToClipboard(text, btn){
+  const done=()=>{ if(btn){ const o=btn.textContent; btn.textContent='복사됨 ✓'; btn.classList.add('copied'); setTimeout(()=>{btn.textContent=o;btn.classList.remove('copied');},1500);} toast('클립보드에 복사되었습니다'); };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else fallbackCopy(text,done);
+}
+function fallbackCopy(text, done){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){ toast('복사에 실패했습니다'); }
+  document.body.removeChild(ta);
+}
+
+/* ===================== EXPORT ===================== */
+function pkgToText(pkg){
+  let o=`[제작 패키지] ${pkg.video.title}\n주제: ${pkg.topic} / 포맷: ${pkg.isShort?'쇼츠':'롱폼'} / 목표 길이: ${fmtDur(pkg.totalSec)} / 씬: ${pkg.sceneCount}개\n생성일: ${new Date(pkg.createdAt).toLocaleString('ko-KR')}${pkg.aiEnhanced?' (AI 완성본)':''}\n\n`;
+  o+=`■ 성공 방정식 분석 (${pkg.pattern.label})\n`+pkg.factors.map(f=>'- '+f.replace(/<[^>]+>/g,'')).join('\n')+'\n\n';
+  o+=`■ 오리지널 기획안\n- 추천 기획안: ${pkg.concept.angle}\n- 타겟: ${pkg.concept.audience}\n- 차별화: ${pkg.concept.differentiation}\n- 왜 최적인가:\n`+pkg.concept.whyOptimal.map(w=>'  · '+w.replace(/<[^>]+>/g,'')).join('\n')+'\n\n';
+  o+=`■ 오프닝 훅 3종\n`+pkg.hookVariants.map(h=>`[${h.label}] ${h.line}\n  → ${h.why}`).join('\n')+'\n\n';
+  o+=`■ 조회수 최적화 (이탈 방지 설계)\n`+pkg.retention.map(r=>`[${r.at}] ${r.what.replace(/<[^>]+>/g,'')}`).join('\n')+'\n\n';
+  o+=`■ 씬별 완성 대본\n`+pkg.script.map(s=>
+    `[씬${s.n} · ${s.beat} · ${fmtDur(s.startSec)}~${fmtDur(s.startSec+s.durSec)}]\n`+
+    `내레이션: ${s.narration}\n자막: ${s.onScreenText}\n연출: ${s.direction}\n더할 내용: ${s.fillIn}\n목표: ${s.goal}`).join('\n\n')+'\n\n';
+  o+=`■ 스토리보드\n`+pkg.storyboard.map(s=>`[씬${s.n}] 앵글:${s.camera} / 조명:${s.lighting} / 무빙:${s.move} / 구도:${s.composition} / 사운드:${s.sound} / 전환:${s.transition}`).join('\n')+'\n\n';
+  o+=`■ 씬 이미지 프롬프트\n`+pkg.imagePrompts.map(p=>`[씬${p.n}] ${p.en}\n  (negative) ${p.neg}`).join('\n')+'\n\n';
+  o+=`■ 영상 생성 프롬프트\n`+pkg.videoPrompts.map(p=>`[씬${p.n}] ${p.en}`).join('\n')+'\n\n';
+  o+=`■ 나래이션 대본 (전체)\n${pkg.narration.plain}\n\n`;
+  o+=`■ 녹음/TTS 가이드\n`+pkg.narration.guide.map(g=>'- '+g).join('\n')+'\n\n';
+  o+=`■ 사운드 설계\n`+pkg.soundPlan.map(s=>'- '+s.replace(/<[^>]+>/g,'')).join('\n')+'\n\n';
+  o+=`■ 제목 후보\n`+pkg.metadata.titles.map(t=>'- '+t).join('\n')+'\n\n';
+  o+=`■ 설명란\n${pkg.metadata.description}\n\n`;
+  o+=`■ 태그\n${pkg.metadata.tags.join(', ')}\n\n`;
+  o+=`■ 고정 댓글\n${pkg.metadata.pinnedComment}\n\n`;
+  o+=`■ 썸네일 3종\n`+pkg.metadata.thumbnail.variants.map(t=>`[${t.label}]\n문구: ${t.text.replace(/\n/g,' / ')}\n프롬프트: ${t.en}\n이유: ${t.why}`).join('\n\n')+'\n\n';
+  o+=`■ 업로드 전략\n`+pkg.uploadPlan.map(u=>`[${u.at}] ${u.body.replace(/<[^>]+>/g,'')}`).join('\n')+'\n\n';
+  o+=`■ 정책 체크리스트\n`+pkg.checklist.map(c=>'✓ '+c).join('\n');
+  return o;
+}
+function downloadBlob(content, filename, type){
+  const blob=new Blob([content],{type:type||'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function safeName(pkg){ return `${pkg.topic}_${pkg.isShort?'쇼츠':'롱폼'}`.replace(/[\\/:*?"<>|]/g,'_'); }
+function exportText(pkg){ downloadBlob(pkgToText(pkg), `제작패키지_${safeName(pkg)}.txt`); toast('제작 패키지 TXT를 다운로드했습니다'); }
+function exportSRT(pkg){ downloadBlob(subtitlesToSRT(pkg.subtitles), `자막_${safeName(pkg)}.srt`); toast('SRT 자막 파일을 다운로드했습니다'); }
+function exportPDF(pkg){
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit:'pt', format:'a4'});
+    const lines = doc.splitTextToSize(pkgToText(pkg), 500);
+    let y=40; doc.setFontSize(10);
+    lines.forEach(line=>{ if(y>800){ doc.addPage(); y=40; } doc.text(line,40,y); y+=14; });
+    doc.save(`제작패키지_${safeName(pkg)}.pdf`);
+    toast('PDF를 다운로드했습니다 (한글이 깨지면 TXT를 이용하세요)');
+  }catch(e){ toast('PDF 생성 실패 — TXT 내보내기를 이용해주세요'); }
+}
+
+/* ===================== SAVED PROJECTS ===================== */
+function renderSaved(){
+  const app=document.getElementById('app');
+  app.innerHTML=`
+  <div class="section-title" style="margin-top:32px;"><h2>내 프로젝트 <span class="count-pill">${STATE.projects.length}개 저장됨</span></h2></div>
+  ${STATE.projects.length===0? `<div class="empty-state">아직 저장된 프로젝트가 없습니다.<br>트렌드 탐색에서 영상을 분석하고 "프로젝트로 저장"을 눌러보세요.</div>` :
+  `<div class="proj-list">${STATE.projects.map(p=>`
+    <div class="proj-row">
+      <img src="${escapeHtml(p.video.thumb)}" alt="">
+      <div class="pinfo">
+        <div class="ptitle">${escapeHtml(p.video.title)}</div>
+        <div class="pmeta">${escapeHtml(p.topic)} · ${p.isShort?'쇼츠':'롱폼'} · ${p.sceneCount}씬 · ${new Date(p.createdAt).toLocaleDateString('ko-KR')}${p.aiEnhanced?' · AI 완성본':''}</div>
+      </div>
+      <div class="pactions"><button data-open="${p.id}">열기</button><button data-del="${p.id}" class="del">삭제</button></div>
+    </div>`).join('')}</div>`}`;
+  app.querySelectorAll('[data-open]').forEach(b=>b.onclick=async ()=>{
+    const p=STATE.projects.find(x=>x.id===b.dataset.open);
+    if(!p) return;
+    resetAuto();
+    STATE.currentVideo=p.video; STATE.currentFormat=p.isShort?'short':'long';
+    // 구버전에서 저장된 프로젝트는 새 항목이 없어 화면이 깨지므로 같은 조건으로 다시 만든다
+    if(!isPackageCurrent(p)){
+      STATE.currentPkg=null; STATE.pkgStep=1; STATE.view='detail'; render();
+      const rebuilt=await buildPackage(p.video, p.isShort, p.topic, p.sceneCount||(p.isShort?5:10), p.totalSec||targetDurationFor(p.isShort));
+      rebuilt.id=p.id; rebuilt.createdAt=p.createdAt;
+      STATE.projects=STATE.projects.map(x=>x.id===p.id?rebuilt:x); saveProjects();
+      STATE.currentPkg=rebuilt; STATE.pkgStep=8; render();
+      toast('이전 버전 프로젝트를 최신 형식으로 변환했습니다');
+      return;
+    }
+    STATE.currentPkg=p; STATE.pkgStep=8; STATE.view='detail'; render();
+  });
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    STATE.projects=STATE.projects.filter(x=>x.id!==b.dataset.del); saveProjects(); toast('삭제했습니다'); renderSaved();
+  });
+}
+
+/* ===================== SETTINGS ===================== */
+function openSettings(){
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.innerHTML=`
+  <div class="modal">
+    <h3>⚙ 설정</h3>
+    <div class="desc">API 키는 이 브라우저에만 저장되며 외부로 전송되지 않습니다.</div>
+    <div class="toggle-row"><span>데모 모드 (샘플 데이터 사용)</span><div class="switch ${STATE.demoMode?'on':''}" id="demoSwitch"></div></div>
+    <div class="field">
+      <label>YouTube Data API 키</label>
+      <input type="text" id="ytKeyInput" value="${escapeHtml(STATE.ytKey)}" placeholder="AIza...">
+      <div class="small">Google Cloud Console에서 무료 발급 · "YouTube Data API v3" 활성화 필요. <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">발급 페이지 ↗</a></div>
+    </div>
+    <div class="field">
+      <label>AI 제공사 (대본 완성용 · 선택)</label>
+      <select id="aiProviderSel">
+        <option value="openai" ${STATE.aiProvider==='openai'?'selected':''}>OpenAI (GPT)</option>
+        <option value="gemini" ${STATE.aiProvider==='gemini'?'selected':''}>Google Gemini</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>AI API 키 (선택)</label>
+      <input type="text" id="aiKeyInput" value="${escapeHtml(STATE.aiKey)}" placeholder="sk-... 또는 AIza...">
+      <div class="small">입력하지 않아도 완성 대본이 생성됩니다. 키를 넣으면 "🤖 AI로 대본 완성" 버튼이 활성화되어 모든 씬의 내레이션이 주제 맞춤형으로 새로 작성됩니다.</div>
+    </div>
+    <div class="field">
+      <label>AI 모델 (선택 · 비우면 기본값)</label>
+      <input type="text" id="aiModelInput" value="${escapeHtml(STATE.aiModel)}" placeholder="gpt-4o-mini / gemini-2.0-flash">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="closeSettings">닫기</button>
+      <button class="btn-primary" id="saveSettings">저장</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  let demoLocal=STATE.demoMode;
+  const sw=overlay.querySelector('#demoSwitch');
+  sw.onclick=()=>{ demoLocal=!demoLocal; sw.classList.toggle('on',demoLocal); };
+  overlay.querySelector('#closeSettings').onclick=()=>overlay.remove();
+  overlay.onclick=e=>{ if(e.target===overlay) overlay.remove(); };
+  overlay.querySelector('#saveSettings').onclick=()=>{
+    STATE.ytKey=overlay.querySelector('#ytKeyInput').value.trim();
+    STATE.aiKey=overlay.querySelector('#aiKeyInput').value.trim();
+    STATE.aiModel=overlay.querySelector('#aiModelInput').value.trim();
+    STATE.aiProvider=overlay.querySelector('#aiProviderSel').value;
+    STATE.demoMode=demoLocal;
+    localStorage.setItem(LS.ytKey,STATE.ytKey); localStorage.setItem(LS.aiKey,STATE.aiKey);
+    localStorage.setItem(LS.aiModel,STATE.aiModel); localStorage.setItem(LS.aiProvider,STATE.aiProvider);
+    localStorage.setItem(LS.demo, STATE.demoMode?'1':'0');
+    overlay.remove(); toast('설정을 저장했습니다'); render();
+  };
+}
+document.getElementById('settingsBtn').onclick=openSettings;
+
+/* ===================== ROOT ===================== */
+document.querySelectorAll('.nav button').forEach(b=>{
+  b.onclick=()=>{ STATE.view=b.dataset.nav; render(); };
+});
+function render(){
+  document.querySelectorAll('.nav button').forEach(b=>{
+    const active = b.dataset.nav===STATE.view || (b.dataset.nav==='search' && (STATE.view==='results'||STATE.view==='detail'));
+    b.classList.toggle('active', active);
+  });
+  if(STATE.view==='search') renderSearch();
+  else if(STATE.view==='results') renderResults();
+  else if(STATE.view==='detail') renderDetail();
+  else if(STATE.view==='saved') renderSaved();
+  window.scrollTo({top:0,behavior:'instant'});
+}
+render();
+</script>
+</body>
+</html>
