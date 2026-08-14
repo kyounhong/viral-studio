@@ -216,6 +216,28 @@ button{font-family:inherit; cursor:pointer;}
 .demo-banner{background:linear-gradient(90deg,rgba(217,178,95,.13),rgba(217,178,95,.04));border:1px solid var(--accent-soft);border-radius:10px;padding:12px 16px;font-size:12.5px;color:var(--text-dim);margin-bottom:20px;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;}
 .demo-banner b{color:var(--accent);}
 
+/* ===== 무료 도구 워크플로 ===== */
+.free-panel{background:linear-gradient(160deg,rgba(127,199,154,.10),rgba(127,199,154,.02));border:1.5px solid #3f7a58;border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+.free-panel h3{font-size:19px;margin:0 0 6px;color:var(--success);font-family:'Noto Serif KR',serif;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.free-panel .tag.ok{background:rgba(127,199,154,.18);color:var(--success);font-size:10.5px;padding:2px 8px;border-radius:6px;font-weight:800;}
+.free-block{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:14px;}
+.free-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+.fh-title{font-size:14px;font-weight:800;}
+.fh-count{font-size:12px;font-weight:800;color:var(--success);}
+.free-note{font-size:12.5px;color:var(--text-dim);line-height:1.65;margin-bottom:12px;}
+.free-note b{color:var(--text);}
+.free-tools{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;}
+.free-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--card);margin-bottom:6px;flex-wrap:wrap;}
+.free-row.done{opacity:.5;}
+.fr-chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--border);background:var(--bg-elev);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;cursor:pointer;transition:.15s;}
+.fr-chk:hover{border-color:var(--success);}
+.free-row.done .fr-chk{background:var(--success);border-color:var(--success);color:#0b0d10;}
+.fr-chk:focus-visible{outline:2px solid var(--success);outline-offset:2px;}
+.fr-n{font-size:12px;font-weight:800;color:var(--accent);min-width:38px;flex-shrink:0;}
+.fr-txt{flex:1;font-size:12.5px;color:var(--text-dim);min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fr-go{background:var(--success);color:#0b0d10;font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:7px;text-decoration:none;white-space:nowrap;transition:.15s;}
+.fr-go:hover{filter:brightness(1.1);}
+
 /* ===== 초보자 제작 가이드 ===== */
 .guide{background:linear-gradient(160deg,rgba(217,178,95,.10),rgba(217,178,95,.02));border:1.5px solid var(--accent-soft);border-radius:var(--radius);padding:24px;margin-bottom:20px;}
 .guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:6px;}
@@ -1105,10 +1127,10 @@ function imageSizeFor(pkg, mode, model){
 function imagePriceKey(mode){ return mode==='square'?'square':'wide'; }
 /* 이미지·음성 생성은 OpenAI 전용. Gemini 키로는 대본만 가능하다. */
 function mediaAvailable(){ return !!STATE.aiKey && STATE.aiProvider==='openai'; }
+/* 기본은 "무료"로 시작한다. 유료 항목은 사용자가 직접 켜야 켜진다. */
 function autoDefaults(pkg){
-  const media=mediaAvailable();
-  return { script:true, images:media, audio:media, subtitle:true, bundle:true,
-           imageCount:Math.min(pkg.sceneCount,5), imageMode:'aspect', imageQuality:'medium', voice:'nova' };
+  return { script:false, images:false, audio:false, subtitle:true, bundle:true,
+           imageCount:Math.min(pkg.sceneCount,5), imageMode:'aspect', imageQuality:'low', voice:'nova' };
 }
 function unitImagePrice(o){
   return PRICE.image[imagePriceKey(o.imageMode)][o.imageQuality||'medium'];
@@ -1309,12 +1331,12 @@ function renderAutoPanel(pkg){
   const media = mediaAvailable();
   return `
   <div class="auto-panel">
-    <h3>⚡ 전자동 제작</h3>
+    <h3>⚡ 전자동 제작 <span class="tag" style="background:rgba(217,178,95,.16);color:var(--accent);">선택 · 유료</span></h3>
     <div class="auto-sub">${noKey
-      ? '이 기능은 <b>OpenAI API 키</b>가 필요합니다. ⚙ 설정에서 키를 입력하면 대본·이미지·음성이 자동 생성됩니다. (키 없이도 대본·자막·프롬프트는 무료로 만들어집니다)'
+      ? '반복 작업이 번거로우실 때 쓰는 <b>유료 자동화</b>입니다. ⚙ 설정에 OpenAI 키를 넣으면 이미지·음성까지 자동 생성됩니다. <b>위 무료 방법으로도 영상은 똑같이 완성됩니다.</b>'
       : (!media
-        ? '현재 <b>Gemini</b>로 설정되어 있어 <b>대본 완성만</b> 자동화됩니다. 이미지·음성 자동 생성은 OpenAI 키에서만 지원되며, 이미지는 프롬프트를 복사해 원하는 도구에서 만드시면 됩니다.'
-        : '버튼 한 번이면 <b>대본 → 이미지 → 음성 → 자막 → 묶음 파일</b>까지 자동으로 이어집니다. 완료 후엔 편집 프로그램에 폴더를 넣기만 하면 됩니다.')}</div>
+        ? '현재 <b>Gemini</b>로 설정되어 있어 <b>대본 완성만</b> 자동화됩니다. 이미지·음성 자동 생성은 OpenAI 키에서만 지원됩니다.'
+        : '아래 항목을 켜면 해당 작업이 자동으로 처리됩니다. <b>기본값은 전부 꺼진 무료 상태</b>이고, 켠 항목만큼만 비용이 발생합니다. 자막·묶음 파일은 언제나 무료입니다.')}</div>
 
     ${steps.map(s=>{
       const mediaStep = (s.id==='images'||s.id==='audio');
@@ -1410,6 +1432,76 @@ function bindAutoEvents(pkg){
     a.download=`제작묶음_${safeName(pkg)}.zip`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
     toast('제작 묶음을 내려받았습니다');
   };
+}
+
+/* ===================== 무료 도구 워크플로 ===================== */
+/* Bing 이미지 크리에이터는 프롬프트를 URL로 미리 채울 수 있어 클릭 한 번으로 생성 화면까지 간다. */
+function bingCreateUrl(prompt){
+  const p = String(prompt).slice(0, 420); // 너무 길면 잘리므로 여유 있게 제한
+  return 'https://www.bing.com/images/create?q='+encodeURIComponent(p)+'&FORM=GENCRE';
+}
+function freeStorageKey(pkg){ return 'yts_free_'+pkg.id; }
+function getFreeState(pkg){
+  try{ return JSON.parse(localStorage.getItem(freeStorageKey(pkg))||'{"img":{},"aud":{}}'); }
+  catch(e){ return {img:{},aud:{}}; }
+}
+function setFreeState(pkg, st){ try{ localStorage.setItem(freeStorageKey(pkg), JSON.stringify(st)); }catch(e){} }
+function renderFreeWorkflow(pkg){
+  const st=getFreeState(pkg);
+  const imgDone=pkg.imagePrompts.filter(p=>st.img[p.n]).length;
+  const audDone=pkg.script.filter(s=>st.aud[s.n]).length;
+  return `
+  <div class="free-panel">
+    <h3>🆓 무료 도구로 만들기 <span class="tag ok">비용 0원</span></h3>
+    <div class="auto-sub">유료 자동 생성 없이도 영상을 완성할 수 있습니다. 아래 버튼을 누르면 <b>프롬프트가 이미 입력된 상태로</b> 무료 사이트가 열립니다. 만든 이미지는 한 폴더에 <b>씬01, 씬02…</b> 순서로 저장해두세요.</div>
+
+    <div class="free-block">
+      <div class="free-head">
+        <div class="fh-title">🖼 씬 이미지 ${pkg.sceneCount}장 만들기</div>
+        <div class="fh-count">${imgDone}/${pkg.sceneCount} 완료</div>
+      </div>
+      <div class="free-note">Bing 이미지 크리에이터는 무료이며 Microsoft 계정만 있으면 됩니다. 버튼을 누르면 새 탭에 프롬프트가 채워진 채 열리니 <b>[만들기]만 누르고, 마음에 드는 이미지를 우클릭해 저장</b>하시면 됩니다.</div>
+      ${pkg.imagePrompts.map(p=>`
+        <div class="free-row ${st.img[p.n]?'done':''}">
+          <div class="fr-chk" data-freeimg="${p.n}" role="checkbox" tabindex="0" aria-checked="${st.img[p.n]?'true':'false'}" aria-label="씬 ${p.n} 이미지 완료">✓</div>
+          <div class="fr-n">씬 ${p.n}</div>
+          <div class="fr-txt">${escapeHtml(p.beat)}</div>
+          <a class="fr-go" href="${bingCreateUrl(p.en)}" target="_blank" rel="noopener">🎨 바로 만들기 ↗</a>
+          <button class="copy-btn" data-copytext="${escapeHtml(p.en)}">복사</button>
+        </div>`).join('')}
+    </div>
+
+    <div class="free-block">
+      <div class="free-head">
+        <div class="fh-title">🎙 나래이션 음성 ${pkg.sceneCount}개 만들기</div>
+        <div class="fh-count">${audDone}/${pkg.sceneCount} 완료</div>
+      </div>
+      <div class="free-note">클로바더빙은 한국어 음성이 자연스럽고 무료 사용량이 넉넉합니다. <b>씬별로 하나씩</b> 만들어 저장하면 편집할 때 길이 맞추기가 훨씬 쉽습니다. 직접 녹음하셔도 됩니다.</div>
+      <div class="free-tools">
+        <a class="tool-link" href="https://clovadubbing.naver.com" target="_blank" rel="noopener">🔗 클로바더빙 열기</a>
+        <a class="tool-link" href="https://ttsmaker.com/ko" target="_blank" rel="noopener">🔗 TTSMaker 열기</a>
+        <button class="copy-btn" data-copy="narrPlain">전체 원고 복사</button>
+      </div>
+      ${pkg.script.map(s=>`
+        <div class="free-row ${st.aud[s.n]?'done':''}">
+          <div class="fr-chk" data-freeaud="${s.n}" role="checkbox" tabindex="0" aria-checked="${st.aud[s.n]?'true':'false'}" aria-label="씬 ${s.n} 음성 완료">✓</div>
+          <div class="fr-n">씬 ${s.n}</div>
+          <div class="fr-txt">${escapeHtml(s.narration.slice(0,46))}${s.narration.length>46?'…':''}</div>
+          <button class="copy-btn" data-copytext="${escapeHtml(s.narration)}">이 씬 대사 복사</button>
+        </div>`).join('')}
+    </div>
+
+    <div class="free-block">
+      <div class="free-head"><div class="fh-title">✂️ 마지막 — 편집해서 완성하기</div></div>
+      <div class="free-note">위에서 만든 이미지와 음성을 CapCut에 씬 순서대로 올리고, 아래 자막 파일을 불러오면 타이밍이 자동으로 맞춰집니다.</div>
+      <div class="free-tools">
+        <a class="tool-link" href="https://www.capcut.com/ko-kr/" target="_blank" rel="noopener">🔗 CapCut 열기 (무료)</a>
+        <a class="tool-link" href="https://www.canva.com/ko_kr/" target="_blank" rel="noopener">🔗 Canva — 썸네일용 (무료)</a>
+        <button class="copy-btn" data-guide-act="srt">⬇ 자막 .srt 받기</button>
+        <button class="copy-btn" data-guide-act="freeBundle">📦 대본·자막 묶음 받기 (0원)</button>
+      </div>
+    </div>
+  </div>`;
 }
 
 /* ===================== 초보자 제작 가이드 ===================== */
@@ -1655,6 +1747,7 @@ function renderPackageHtml(pkg){
                         :[{v:180,l:'3분'},{v:300,l:'5분'},{v:480,l:'8분'},{v:600,l:'10분'}];
   const adv = STATE.beginnerMode ? 'collapsible collapsed' : 'collapsible';
   return `
+  ${renderFreeWorkflow(pkg)}
   ${renderAutoPanel(pkg)}
   ${renderGuideHtml(pkg)}
   <div class="ctrl-bar">
@@ -1920,6 +2013,29 @@ function bindPackageEvents(pkg){
       if(dc===steps.length) toast('🎉 모든 단계 완료! 업로드까지 끝나셨네요.');
     };
   });
+  /* --- 무료 워크플로 체크박스 --- */
+  const toggleFree=(kind, n, el)=>{
+    const st=getFreeState(pkg);
+    st[kind][n]=!st[kind][n]; setFreeState(pkg,st);
+    const row=el.closest('.free-row'); row.classList.toggle('done',!!st[kind][n]);
+    el.setAttribute('aria-checked', st[kind][n]?'true':'false');
+    const block=el.closest('.free-block'); const cnt=block.querySelector('.fh-count');
+    if(cnt){
+      const total = kind==='img'?pkg.imagePrompts.length:pkg.script.length;
+      const done = Object.values(st[kind]).filter(Boolean).length;
+      cnt.textContent=`${done}/${total} 완료`;
+      if(done===total) toast(kind==='img'?'이미지 준비 완료! 다음은 음성입니다':'음성까지 완료! 이제 편집만 남았습니다');
+    }
+  };
+  document.querySelectorAll('[data-freeimg]').forEach(el=>{
+    el.onclick=()=>toggleFree('img', el.dataset.freeimg, el);
+    el.onkeydown=(e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); el.click(); } };
+  });
+  document.querySelectorAll('[data-freeaud]').forEach(el=>{
+    el.onclick=()=>toggleFree('aud', el.dataset.freeaud, el);
+    el.onkeydown=(e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); el.click(); } };
+  });
+
   const GUIDE_ACTS = {
     bulkImg:()=>bulkImagePrompts(pkg),
     bulkVid:()=>bulkVideoPrompts(pkg),
@@ -1930,9 +2046,20 @@ function bindPackageEvents(pkg){
     tags:()=>pkg.metadata.tags.join(', ')
   };
   document.querySelectorAll('[data-guide-act]').forEach(btn=>{
-    btn.onclick=()=>{
+    btn.onclick=async ()=>{
       const a=btn.dataset.guideAct;
       if(a==='srt'){ exportSRT(pkg); return; }
+      if(a==='freeBundle'){
+        const old=btn.textContent; btn.textContent='압축 중...';
+        try{
+          const blob=await buildBundle(pkg,[],[]);
+          const el=document.createElement('a'); el.href=URL.createObjectURL(blob);
+          el.download=`제작묶음_${safeName(pkg)}.zip`;
+          document.body.appendChild(el); el.click(); document.body.removeChild(el);
+          toast('대본·자막·프롬프트 묶음을 내려받았습니다 (0원)');
+        }catch(e){ toast('묶음 생성 실패: '+e.message.slice(0,60)); }
+        btn.textContent=old; return;
+      }
       const fn=GUIDE_ACTS[a];
       if(fn) copyToClipboard(fn(), btn);
     };
