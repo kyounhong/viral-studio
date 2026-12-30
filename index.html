@@ -332,6 +332,54 @@ button{font-family:inherit; cursor:pointer;}
 .pkg-section.collapsed h3::after{transform:rotate(-90deg);}
 .pkg-section.collapsed .sec-body{display:none;}
 .sec-hint{color:var(--text-faint);font-size:12px;font-weight:500;margin-left:6px;}
+
+/* ===== 영상 자동 렌더링 ===== */
+.vr-panel{background:linear-gradient(160deg,rgba(217,178,95,.11),rgba(217,178,95,.02));border:1.5px solid var(--accent-soft);border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+.vr-panel h3{font-size:19px;margin:0 0 6px;color:var(--accent);font-family:'Noto Serif KR',serif;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.vr-panel .tag{background:var(--accent-glow);color:var(--accent);font-size:10.5px;padding:2px 8px;border-radius:6px;font-weight:800;font-family:'Inter',sans-serif;}
+.vr-panel .tag.ok{background:rgba(127,199,154,.18);color:var(--success);}
+.vr-warn{background:rgba(224,112,112,.1);border:1px solid rgba(224,112,112,.4);color:var(--text-dim);font-size:12.5px;padding:10px 14px;border-radius:9px;margin-bottom:12px;}
+.vr-warn b{color:var(--danger);}
+.vr-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.vr-summary div{background:var(--bg-elev);border:1px solid var(--border);border-radius:9px;padding:10px;text-align:center;}
+.vr-summary b{display:block;font-size:17px;color:var(--text);font-variant-numeric:tabular-nums;}
+.vr-summary span{font-size:11px;color:var(--text-faint);font-weight:700;}
+.vr-file{cursor:pointer;position:relative;}
+.vr-file input,.vr-thumb input,.vr-aud input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+.vr-file:focus-within,.vr-thumb:focus-within,.vr-aud:focus-within{outline:2px solid var(--accent);outline-offset:2px;}
+.vr-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px;}
+.vr-slot{background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.vr-thumb{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:var(--card);cursor:pointer;color:var(--text-faint);font-size:12px;font-weight:700;text-align:center;line-height:1.4;}
+.vr-thumb.v{aspect-ratio:9/12;}
+.vr-thumb small{font-weight:500;font-size:10.5px;}
+.vr-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.vr-thumb:hover{color:var(--accent);}
+.vr-meta{padding:8px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.vr-n{width:100%;font-size:12px;font-weight:800;color:var(--accent);display:flex;align-items:center;gap:6px;}
+.vr-n small{color:var(--text-faint);font-weight:600;font-size:10.5px;flex:1;}
+.vr-aud{position:relative;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text-dim);background:var(--card);border:1px dashed var(--border);padding:4px 9px;border-radius:6px;}
+.vr-aud.has{border-style:solid;border-color:var(--success);color:var(--success);}
+.vr-x{background:none;border:none;color:var(--text-faint);font-size:15px;line-height:1;padding:2px 5px;border-radius:5px;}
+.vr-x:hover{color:var(--danger);}
+.vr-opts{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.vr-opts select{background:var(--bg-elev);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:12px;outline:none;}
+.vr-opt{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-faint);background:var(--bg-elev);border:1px solid var(--border);padding:6px 11px;border-radius:999px;cursor:pointer;user-select:none;}
+.vr-opt .vr-dot{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:transparent;}
+.vr-opt.on{color:var(--text);border-color:var(--accent-soft);}
+.vr-opt.on .vr-dot{background:var(--accent);border-color:var(--accent);color:#1a1305;}
+.vr-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.vr-stage-wrap{background:#000;border-radius:10px;padding:10px;margin-bottom:14px;display:flex;justify-content:center;}
+.vr-stage{width:100%;display:flex;justify-content:center;}
+.vr-canvas{display:block;width:100%;height:auto;border-radius:6px;}
+.vr-canvas.vertical{width:auto;max-width:100%;height:min(62vh,520px);}
+.vr-prog{margin-bottom:12px;}
+.vr-bar{height:8px;background:var(--bg-elev);border-radius:99px;overflow:hidden;}
+.vr-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#f0d48f);transition:width .2s;}
+.vr-pct{font-size:12px;color:var(--text-dim);font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;}
+.vr-result{margin-top:18px;}
+.vr-result video{width:100%;border-radius:10px;background:#000;display:block;}
+.vr-result video.vertical{width:auto;max-width:100%;height:min(62vh,520px);margin:0 auto;}
+@media (max-width:600px){ .vr-panel{padding:16px;} .vr-summary{grid-template-columns:repeat(2,1fr);} .vr-slots{grid-template-columns:repeat(2,1fr);} }
 </style>
 </head>
 <body>
@@ -1434,6 +1482,446 @@ function bindAutoEvents(pkg){
   };
 }
 
+/* ===================== 영상 자동 렌더링 (무료 · 브라우저 내) =====================
+   씬 이미지 + 나래이션 음성 + 자막을 캔버스에 합성해 MediaRecorder로 영상 파일을 만든다.
+   서버·외부 서비스 없이 사용자의 브라우저에서만 처리되므로 비용이 들지 않는다. */
+const VR = {
+  pkgId:null, img:{}, aud:{}, bgm:null, opts:null, absorbed:{},
+  running:false, mode:null, cancel:null, progress:0, result:null, note:'',
+  canvas:null, actx:null
+};
+const VR_PAD = 0.35;   // 씬 음성 뒤 여유(초)
+const VR_FADE = 0.45;  // 씬 전환 크로스페이드(초)
+const VR_FPS = 30;
+const VR_FONT = `'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Inter',sans-serif`;
+const VR_BG = [['#1d2b3a','#0b0d10'],['#3a2a1d','#0b0d10'],['#1d3a2c','#0b0d10'],['#2e1d3a','#0b0d10'],['#3a1d24','#0b0d10']];
+
+function vrActx(){
+  if(!VR.actx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) throw new Error('이 브라우저는 오디오 합성을 지원하지 않습니다'); VR.actx=new C(); }
+  return VR.actx;
+}
+function vrSupported(){
+  return !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && (window.AudioContext||window.webkitAudioContext));
+}
+function vrPickMime(){
+  // H.264 MP4가 가장 호환성이 좋고, 안 되면 WebM. 코덱 미지정 'video/mp4'는 VP9이 담겨 일부 플레이어에서 안 열리므로 마지막에 둔다
+  const list=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/mp4;codecs=avc1,mp4a',
+              'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+  for(const m of list){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} }
+  return '';
+}
+function vrDefaults(pkg){
+  return { res:'1080', subs:true, hook:true, motion:true, fade:true, progress:pkg.isShort, bgmVol:0.12 };
+}
+function vrRevoke(){
+  Object.values(VR.img).forEach(x=>{ if(x.url) URL.revokeObjectURL(x.url); if(x.bmp&&x.bmp.close) x.bmp.close(); });
+  if(VR.result&&VR.result.url) URL.revokeObjectURL(VR.result.url);
+}
+function vrEnsure(pkg){
+  if(VR.pkgId===pkg.id) return;
+  if(VR.running && VR.cancel) VR.cancel();
+  vrRevoke();
+  Object.assign(VR,{pkgId:pkg.id, img:{}, aud:{}, bgm:null, opts:vrDefaults(pkg), absorbed:{}, result:null, note:'', progress:0});
+}
+
+/* --- 소재 불러오기 --- */
+async function vrLoadImage(blob){
+  const url=URL.createObjectURL(blob);
+  let bmp;
+  try{ bmp = await createImageBitmap(blob); }
+  catch(e){
+    bmp = await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error('이미지를 읽을 수 없습니다')); im.src=url; });
+  }
+  return {bmp, url};
+}
+async function vrLoadAudio(blob){
+  const buf = await blob.arrayBuffer();
+  const actx = vrActx();
+  return await new Promise((res,rej)=>{
+    const p = actx.decodeAudioData(buf, res, ()=>rej(new Error('음성 파일을 읽을 수 없습니다')));
+    if(p && p.catch) p.catch(()=>{});
+  });
+}
+/* 전자동 제작으로 만든 이미지·음성을 렌더링 소재로 자동 편입 */
+async function vrAbsorbAuto(pkg){
+  if(VR.pkgId!==pkg.id) return;
+  const jobs=[];
+  AUTO.images.forEach(im=>{
+    const key='img'+im.n+(im.b64?im.b64.length:im.url);
+    if(VR.absorbed[key]||VR.img[im.n]) return; VR.absorbed[key]=1;
+    jobs.push((async()=>{
+      try{
+        const blob = im.bytes ? new Blob([im.bytes],{type:'image/png'}) : await (await fetch(im.url)).blob();
+        const r = await vrLoadImage(blob); if(VR.pkgId===pkg.id && !VR.img[im.n]) VR.img[im.n]={...r, src:'auto'};
+      }catch(e){ VR.note=`씬 ${im.n} 이미지는 링크 형태라 불러오지 못했습니다. 우클릭으로 저장한 뒤 직접 올려주세요.`; }
+    })());
+  });
+  AUTO.audios.forEach(a=>{
+    const key='aud'+a.n+a.blob.size;
+    if(VR.absorbed[key]||VR.aud[a.n]) return; VR.absorbed[key]=1;
+    jobs.push((async()=>{
+      try{ const buf=await vrLoadAudio(a.blob); if(VR.pkgId===pkg.id && !VR.aud[a.n]) VR.aud[a.n]={buf, src:'auto', name:`AI 음성`}; }
+      catch(e){}
+    })());
+  });
+  if(jobs.length){ await Promise.all(jobs); if(!AUTO.running && STATE.currentPkg===pkg) render(); }
+}
+/* 파일명 속 숫자(씬01, scene_2, 3.png)로 씬을 매칭하고, 숫자가 없거나 겹치면 빈 씬에 순서대로 배정 */
+function vrMatchFiles(files, pkg){
+  const nums=pkg.script.map(s=>s.n);
+  const sorted=[...files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const map={}, rest=[];
+  sorted.forEach(f=>{
+    const m=f.name.match(/(\d+)/); const n=m?parseInt(m[1],10):NaN;
+    if(nums.includes(n) && !map[n]) map[n]=f; else rest.push(f);
+  });
+  nums.forEach(n=>{ if(!map[n] && rest.length) map[n]=rest.shift(); });
+  return map;
+}
+async function vrAddImages(files, pkg){
+  const map=vrMatchFiles(files,pkg); let ok=0, bad=0;
+  for(const [n,f] of Object.entries(map)){
+    try{ const r=await vrLoadImage(f); const old=VR.img[n]; if(old&&old.url) URL.revokeObjectURL(old.url); VR.img[n]={...r, src:'upload', name:f.name}; ok++; }
+    catch(e){ bad++; }
+  }
+  VR.result=null; render();
+  toast(`이미지 ${ok}장을 씬에 배치했습니다${bad?` (읽기 실패 ${bad}장)`:''}`);
+}
+async function vrAddAudios(files, pkg){
+  const map=vrMatchFiles(files,pkg); let ok=0, bad=0;
+  for(const [n,f] of Object.entries(map)){
+    try{ VR.aud[n]={buf:await vrLoadAudio(f), src:'upload', name:f.name}; ok++; }
+    catch(e){ bad++; }
+  }
+  VR.result=null; render();
+  toast(`음성 ${ok}개를 씬에 배치했습니다${bad?` (읽기 실패 ${bad}개)`:''}`);
+}
+
+/* --- 타임라인: 음성이 있으면 음성 길이, 없으면 대본의 씬 길이 --- */
+function vrTimeline(pkg){
+  let t=0;
+  const scenes=pkg.script.map((s,i)=>{
+    const a=VR.aud[s.n];
+    const speech = a ? a.buf.duration : s.durSec;
+    const dur = a ? speech+VR_PAD : s.durSec;
+    const sc={ n:s.n, idx:i, start:t, dur, speech, audio:a?a.buf:null, img:VR.img[s.n]?VR.img[s.n].bmp:null,
+               text:s.onScreenText||'', narration:s.narration||'', move:(pkg.storyboard[i]||{}).move||'' };
+    t+=dur; return sc;
+  });
+  const cues=generateSubtitles(scenes.map(s=>({narration:s.narration, startSec:s.start, durSec:s.speech})));
+  return {scenes, total:t, cues};
+}
+
+/* --- 그리기 --- */
+function vrEase(x){ x=Math.max(0,Math.min(1,x)); return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2; }
+/* 스토리보드의 카메라 무빙을 이미지 줌·팬(켄 번즈)으로 옮긴다 */
+function vrMotion(sc, p){
+  const dir = sc.idx%2 ? -1 : 1, e=vrEase(p), m=sc.move;
+  if(/푸시인/.test(m)) return {s:1.0+0.14*e, x:0, y:0};
+  if(/풀아웃/.test(m)) return {s:1.14-0.14*e, x:0, y:0};
+  if(/팬|슬라이더/.test(m)) return {s:1.14, x:dir*(-0.8+1.6*e), y:0};
+  if(/급속 줌|휩팬/.test(m)) return {s:1.0+0.22*vrEase(Math.min(1,p*3)), x:0, y:0};
+  if(/탑다운/.test(m)) return {s:1.08, x:0, y:dir*(-0.6+1.2*e)};
+  return {s:1.03+0.06*e, x:dir*0.3*(e-0.5), y:0};
+}
+function vrDrawCover(ctx, img, W, H, mo){
+  const iw=img.width, ih=img.height;
+  const base=Math.max(W/iw, H/ih)*mo.s, dw=iw*base, dh=ih*base;
+  const x=(W-dw)/2 + mo.x*(dw-W)/2, y=(H-dh)/2 + mo.y*(dh-H)/2;
+  ctx.drawImage(img, x, y, dw, dh);
+}
+function vrWrap(ctx, text, maxW){
+  const words=String(text).split(/\s+/).filter(Boolean), lines=[]; let cur='';
+  const pushLong=w=>{ let part=''; for(const ch of w){ if(ctx.measureText(part+ch).width>maxW && part){ lines.push(part); part=ch; } else part+=ch; } return part; };
+  words.forEach(w=>{
+    const test=cur?cur+' '+w:w;
+    if(ctx.measureText(test).width<=maxW) cur=test;
+    else { if(cur) lines.push(cur); cur = ctx.measureText(w).width>maxW ? pushLong(w) : w; }
+  });
+  if(cur) lines.push(cur);
+  return lines;
+}
+function vrTextBlock(ctx, text, cx, cy, maxW, size, opt){
+  ctx.font=`${opt.weight||800} ${size}px ${VR_FONT}`;
+  const lines=vrWrap(ctx, text, maxW).slice(0, opt.maxLines||3), lh=size*1.28;
+  const top=cy - (lines.length*lh)/2;
+  ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round';
+  if(opt.box){
+    const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+size*0.9, h=lines.length*lh+size*0.5;
+    ctx.fillStyle=opt.box; const r=size*0.3, x=cx-w/2, y=top-size*0.25;
+    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fill();
+  }
+  lines.forEach((l,i)=>{
+    const y=top+lh*i+lh/2;
+    if(opt.stroke){ ctx.strokeStyle=opt.stroke; ctx.lineWidth=size*0.16; ctx.strokeText(l,cx,y); }
+    ctx.fillStyle=opt.color||'#fff'; ctx.fillText(l,cx,y);
+  });
+}
+function vrDrawVisual(ctx, sc, lt, W, H, o){
+  const p = Math.min(1, lt/Math.max(0.1, sc.dur));
+  if(sc.img){
+    vrDrawCover(ctx, sc.img, W, H, o.motion ? vrMotion(sc,p) : {s:1,x:0,y:0});
+    const g=ctx.createLinearGradient(0,H*0.55,0,H); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.55)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  } else {
+    const [c1,c2]=VR_BG[sc.idx%VR_BG.length];
+    const g=ctx.createLinearGradient(0,0,W*(0.3+0.4*p),H); g.addColorStop(0,c1); g.addColorStop(1,c2);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+}
+function vrDrawFrame(ctx, tl, t, W, H, o){
+  const S=Math.min(W,H), vertical=H>W;
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  let i=tl.scenes.findIndex(s=>t<s.start+s.dur); if(i<0) i=tl.scenes.length-1;
+  const sc=tl.scenes[i], lt=t-sc.start;
+  // 배경(이미지 + 무빙), 전환 구간에는 이전 씬과 크로스페이드
+  if(o.fade && i>0 && lt<VR_FADE){
+    const prev=tl.scenes[i-1];
+    vrDrawVisual(ctx, prev, prev.dur, W, H, o);
+    ctx.globalAlpha=vrEase(lt/VR_FADE); vrDrawVisual(ctx, sc, lt, W, H, o); ctx.globalAlpha=1;
+  } else vrDrawVisual(ctx, sc, lt, W, H, o);
+
+  // 화면 문구(훅): 이미지가 없으면 화면 중앙 타이틀 카드, 있으면 상단 헤드라인
+  if(o.hook && sc.text){
+    const pop=Math.min(1, lt/0.35), sz=(vertical?S*0.085:S*0.075)*(0.85+0.15*vrEase(pop));
+    ctx.globalAlpha=vrEase(pop);
+    if(sc.img) vrTextBlock(ctx, sc.text, W/2, vertical?H*0.17:H*0.14, W*0.86, sz, {box:'rgba(0,0,0,.55)', color:'#ffd66b', weight:900, maxLines:2});
+    else vrTextBlock(ctx, sc.text, W/2, H*0.42, W*0.82, sz*1.15, {color:'#ffd66b', stroke:'rgba(0,0,0,.6)', weight:900, maxLines:3});
+    ctx.globalAlpha=1;
+  }
+  // 자막
+  if(o.subs){
+    const cue=tl.cues.find(c=>t>=c.start && t<c.end);
+    if(cue) vrTextBlock(ctx, cue.text, W/2, vertical?H*0.70:H*0.86, W*0.9, vertical?S*0.06:S*0.052, {stroke:'rgba(0,0,0,.85)', box:'rgba(0,0,0,.35)', weight:800, maxLines:2});
+  }
+  // 진행 바(쇼츠 이탈 방지)
+  if(o.progress){ ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillRect(0,0,W,S*0.008); ctx.fillStyle='#d9b25f'; ctx.fillRect(0,0,W*Math.min(1,t/tl.total),S*0.008); }
+  // 시작·끝 페이드
+  const fin=Math.min(1,t/0.3), fout=Math.min(1,(tl.total-t)/0.6), a=1-Math.min(fin,fout);
+  if(a>0){ ctx.fillStyle=`rgba(0,0,0,${a})`; ctx.fillRect(0,0,W,H); }
+}
+function vrSize(pkg, o){
+  const long=o.res==='1080'?1920:1280, short=o.res==='1080'?1080:720;
+  return pkg.isShort ? {W:short,H:long} : {W:long,H:short};
+}
+function vrCanvas(pkg){
+  if(!VR.canvas){ VR.canvas=document.createElement('canvas'); VR.canvas.className='vr-canvas'; }
+  const {W,H}=vrSize(pkg, VR.opts);
+  if(VR.canvas.width!==W||VR.canvas.height!==H){ VR.canvas.width=W; VR.canvas.height=H; }
+  VR.canvas.classList.toggle('vertical', pkg.isShort);
+  return VR.canvas;
+}
+function vrPoster(pkg){
+  const cv=vrCanvas(pkg), tl=vrTimeline(pkg);
+  vrDrawFrame(cv.getContext('2d'), tl, Math.min(1.2, tl.total/2), cv.width, cv.height, VR.opts);
+}
+
+/* --- 재생 / 녹화 --- */
+async function vrRun(pkg, record){
+  if(VR.running) return;
+  const o=VR.opts, tl=vrTimeline(pkg), cv=vrCanvas(pkg), ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const actx=vrActx(); await actx.resume();
+  VR.running=true; VR.mode=record?'record':'preview'; VR.progress=0;
+  if(record && VR.result){ URL.revokeObjectURL(VR.result.url); VR.result=null; }
+  render();
+
+  const hasSound = tl.scenes.some(s=>s.audio) || !!VR.bgm;
+  const dest = record ? actx.createMediaStreamDestination() : null;
+  const master = actx.createGain(); master.connect(record?dest:actx.destination);
+  const t0 = actx.currentTime + 0.3, nodes=[];
+  tl.scenes.forEach(s=>{ if(!s.audio) return; const n=actx.createBufferSource(); n.buffer=s.audio; n.connect(master); n.start(t0+s.start); nodes.push(n); });
+  if(VR.bgm){
+    const n=actx.createBufferSource(), g=actx.createGain(); n.buffer=VR.bgm.buf; n.loop=true; n.connect(g); g.connect(master);
+    g.gain.setValueAtTime(o.bgmVol, t0); g.gain.setValueAtTime(o.bgmVol, t0+Math.max(0,tl.total-1.5)); g.gain.linearRampToValueAtTime(0.0001, t0+tl.total);
+    n.start(t0); n.stop(t0+tl.total+0.05); nodes.push(n);
+  }
+
+  let rec=null, chunks=[], mime='';
+  if(record){
+    mime=vrPickMime();
+    const stream=cv.captureStream(VR_FPS);
+    if(hasSound) dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));
+    const bps = o.res==='1080'?8000000:4500000;
+    rec = new MediaRecorder(stream, mime?{mimeType:mime, videoBitsPerSecond:bps, audioBitsPerSecond:160000}:{videoBitsPerSecond:bps});
+    rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+    vrDrawFrame(ctx, tl, 0, W, H, o);
+    rec.start(1000);
+  }
+
+  let cancelled=false, raf=0;
+  const finish = ()=>new Promise(res=>{
+    cancelAnimationFrame(raf);
+    nodes.forEach(n=>{ try{ n.stop(); }catch(e){} });
+    try{ master.disconnect(); }catch(e){}
+    if(rec && rec.state!=='inactive'){ rec.onstop=()=>res(); rec.stop(); } else res();
+  });
+  VR.cancel=()=>{ cancelled=true; };
+
+  await new Promise(done=>{
+    let lastPct=-1;
+    const tick=()=>{
+      const t=actx.currentTime-t0;
+      if(cancelled || t>=tl.total+0.1){ done(); return; }
+      vrDrawFrame(ctx, tl, Math.max(0,t), W, H, o);
+      VR.progress=Math.max(0,Math.min(1,t/tl.total));
+      const pct=Math.floor(VR.progress*100), key=pct*100000+Math.floor(t);
+      if(key!==lastPct){ lastPct=key; const bar=document.getElementById('vrBar'), lbl=document.getElementById('vrPct');
+        if(bar) bar.style.width=pct+'%'; if(lbl) lbl.textContent=`${pct}% · ${fmtDur(Math.max(0,t))} / ${fmtDur(tl.total)}`; }
+      raf=requestAnimationFrame(tick);
+    };
+    raf=requestAnimationFrame(tick);
+  });
+  await finish();
+  VR.running=false; VR.mode=null; VR.cancel=null;
+
+  if(record && !cancelled){
+    const type=(mime||chunks[0]&&chunks[0].type||'video/webm').split(';')[0];
+    const blob=new Blob(chunks,{type});
+    const ext=type.includes('mp4')?'mp4':'webm';
+    VR.result={blob, url:URL.createObjectURL(blob), ext, size:blob.size, dur:tl.total, cues:tl.cues};
+    toast(`🎬 영상 완성! ${ext.toUpperCase()} ${(blob.size/1048576).toFixed(1)}MB`);
+  } else if(cancelled) toast(record?'렌더링을 취소했습니다':'미리보기를 멈췄습니다');
+  if(STATE.currentPkg===pkg) render();
+  if(!record || cancelled) setTimeout(()=>vrPoster(pkg),0);
+  setTimeout(()=>{ const el=document.getElementById('vrResult'); if(el) el.scrollIntoView({block:'center'}); },120);
+}
+
+/* --- 화면 --- */
+function renderVideoRenderPanel(pkg){
+  vrEnsure(pkg);
+  const o=VR.opts, tl=vrTimeline(pkg);
+  const imgN=pkg.script.filter(s=>VR.img[s.n]).length, audN=pkg.script.filter(s=>VR.aud[s.n]).length;
+  const ok=vrSupported(), mime=ok?vrPickMime():'';
+  const fmt = mime.includes('mp4')?'MP4':'WebM';
+  const sw=(k,label)=>`<div class="vr-opt ${o[k]?'on':''}" data-vropt="${k}" role="switch" tabindex="0" aria-checked="${o[k]?'true':'false'}"><span class="vr-dot">✓</span>${label}</div>`;
+  return `
+  <div class="vr-panel">
+    <h3>🎬 영상 자동 렌더링 <span class="tag ok">비용 0원</span> <span class="tag">${pkg.isShort?'세로 9:16':'가로 16:9'}</span></h3>
+    <div class="auto-sub">씬 이미지·나래이션 음성을 올리면 <b>카메라 무빙(줌·팬), 장면 전환, 훅 문구, 자막</b>을 입혀 브라우저 안에서 바로 영상 파일로 만듭니다. 파일은 외부로 전송되지 않습니다. 소재가 없는 씬은 <b>텍스트 카드</b>로, 음성이 없는 씬은 <b>대본 길이만큼 무음</b>으로 채워집니다.</div>
+    ${ok?'':`<div class="vr-warn">이 브라우저는 영상 녹화를 지원하지 않습니다. <b>PC용 Chrome 또는 Edge 최신 버전</b>에서 열어주세요.</div>`}
+    ${VR.note?`<div class="vr-warn">${escapeHtml(VR.note)}</div>`:''}
+
+    <div class="vr-summary">
+      <div><b>${imgN}/${pkg.sceneCount}</b><span>이미지</span></div>
+      <div><b>${audN}/${pkg.sceneCount}</b><span>음성</span></div>
+      <div><b>${fmtDur(tl.total)}</b><span>예상 길이</span></div>
+      <div><b>${ok?fmt:'—'}</b><span>출력 형식</span></div>
+    </div>
+
+    <div class="free-tools" style="margin-top:14px;">
+      <label class="tool-link vr-file">🖼 이미지 한꺼번에 올리기<input type="file" accept="image/*" multiple id="vrImgs" ${VR.running?'disabled':''}></label>
+      <label class="tool-link vr-file">🎙 음성 한꺼번에 올리기<input type="file" accept="audio/*" multiple id="vrAuds" ${VR.running?'disabled':''}></label>
+      <label class="tool-link vr-file">🎵 배경음악 ${VR.bgm?'교체':'추가'}<input type="file" accept="audio/*" id="vrBgm" ${VR.running?'disabled':''}></label>
+      ${VR.bgm?`<span class="tool-link">🎵 ${escapeHtml(VR.bgm.name.slice(0,18))} <button class="vr-x" data-vrclear="bgm" aria-label="배경음악 빼기">×</button></span>`:''}
+    </div>
+    <div class="free-note">파일 이름에 씬 번호를 넣으면(<b>씬01.png, 씬02.mp3…</b>) 자동으로 제자리에 들어갑니다. 번호가 없으면 이름순으로 빈 씬에 채웁니다. 배경음악은 <b>유튜브 오디오 보관함</b> 등 저작권 걱정 없는 음원만 쓰세요.</div>
+
+    <div class="vr-slots">
+      ${tl.scenes.map(s=>{
+        const im=VR.img[s.n], au=VR.aud[s.n];
+        return `<div class="vr-slot">
+          <label class="vr-thumb ${pkg.isShort?'v':''}" title="클릭해서 씬 ${s.n} 이미지 넣기">
+            ${im?`<img src="${im.url}" alt="씬 ${s.n} 이미지">`:`<span>＋ 이미지<br><small>없으면 텍스트 카드</small></span>`}
+            <input type="file" accept="image/*" data-vrimg="${s.n}" ${VR.running?'disabled':''}>
+          </label>
+          <div class="vr-meta">
+            <div class="vr-n">씬 ${s.n} <small>${fmtDur(s.start)}~${fmtDur(s.start+s.dur)}</small>
+              ${im?`<button class="vr-x" data-vrclear="img${s.n}" aria-label="씬 ${s.n} 이미지 빼기">×</button>`:''}</div>
+            <label class="vr-aud ${au?'has':''}">${au?`🎙 ${s.speech.toFixed(1)}초`:'🎙 음성 넣기'}<input type="file" accept="audio/*" data-vraud="${s.n}" ${VR.running?'disabled':''}></label>
+            ${au?`<button class="vr-x" data-vrclear="aud${s.n}" aria-label="씬 ${s.n} 음성 빼기">×</button>`:''}
+          </div>
+        </div>`;}).join('')}
+    </div>
+
+    <div class="vr-opts">
+      ${sw('motion','카메라 무빙')}${sw('fade','장면 전환')}${sw('hook','훅 문구')}${sw('subs','자막 입히기')}${sw('progress','진행 바')}
+      <select id="vrRes" ${VR.running?'disabled':''}>
+        <option value="1080" ${o.res==='1080'?'selected':''}>1080p (고화질)</option>
+        <option value="720" ${o.res==='720'?'selected':''}>720p (빠름·가벼움)</option>
+      </select>
+      ${VR.bgm?`<select id="vrBgmVol" ${VR.running?'disabled':''}>${[[0.06,'BGM 작게'],[0.12,'BGM 보통'],[0.22,'BGM 크게']].map(([v,l])=>`<option value="${v}" ${o.bgmVol==v?'selected':''}>${l}</option>`).join('')}</select>`:''}
+    </div>
+
+    <div class="vr-stage-wrap"><div id="vrStage" class="vr-stage"></div></div>
+
+    ${VR.running?`
+      <div class="vr-prog"><div class="vr-bar"><i id="vrBar" style="width:${Math.floor(VR.progress*100)}%"></i></div><div id="vrPct" class="vr-pct">준비 중...</div></div>
+      <div class="auto-actions"><button class="btn-test" id="vrStop">⏹ ${VR.mode==='record'?'렌더링 취소':'미리보기 멈추기'}</button></div>
+      ${VR.mode==='record'?`<div class="free-note" style="margin-top:10px;">렌더링은 <b>영상 길이만큼 실시간</b>으로 진행됩니다. 끝날 때까지 <b>이 탭을 열어둔 채 다른 탭으로 옮기지 마세요</b>(백그라운드에서는 화면이 멈춥니다).</div>`:''}
+    `:`
+      <div class="auto-actions">
+        <button class="btn-run" id="vrRec" ${ok?'':'disabled'}>🎬 영상 만들기 (${fmtDur(tl.total)})</button>
+        <button class="btn-test" id="vrPrev" ${ok?'':'disabled'}>▶ 미리보기</button>
+      </div>`}
+
+    ${VR.result?`
+    <div id="vrResult" class="vr-result">
+      <div class="lbl-sm">완성 영상 · ${VR.result.ext.toUpperCase()} · ${(VR.result.size/1048576).toFixed(1)}MB · ${fmtDur(VR.result.dur)}</div>
+      <video src="${VR.result.url}" controls playsinline class="${pkg.isShort?'vertical':''}"></video>
+      <div class="free-tools" style="margin-top:12px;">
+        <button class="btn-run" id="vrDl">⬇ 영상 내려받기 (.${VR.result.ext})</button>
+        <button class="copy-btn" id="vrSrt">⬇ 이 영상에 맞춘 자막 .srt</button>
+      </div>
+      ${VR.result.ext==='webm'?`<div class="free-note">WebM 파일은 유튜브에 그대로 올릴 수 있습니다. MP4가 필요하면 Chrome 최신 버전에서 다시 렌더링하거나 CapCut에서 불러와 내보내세요.</div>`:''}
+      <div class="free-note">AI로 만든 이미지·음성을 썼다면 업로드할 때 <b>"변경되거나 합성된 콘텐츠"</b> 항목을 "예"로 표시하세요.</div>
+    </div>`:''}
+  </div>`;
+}
+function bindVideoRenderEvents(pkg){
+  vrEnsure(pkg);
+  const stage=document.getElementById('vrStage');
+  if(stage){ stage.appendChild(vrCanvas(pkg)); if(!VR.running) vrPoster(pkg); }
+  vrAbsorbAuto(pkg);
+  const onFiles=(id,fn)=>{ const el=document.getElementById(id); if(el) el.onchange=()=>{ if(el.files.length) fn([...el.files], pkg); el.value=''; }; };
+  onFiles('vrImgs', vrAddImages);
+  onFiles('vrAuds', vrAddAudios);
+  const bgm=document.getElementById('vrBgm');
+  if(bgm) bgm.onchange=async()=>{
+    const f=bgm.files[0]; bgm.value=''; if(!f) return;
+    try{ VR.bgm={buf:await vrLoadAudio(f), name:f.name}; VR.result=null; render(); toast('배경음악을 넣었습니다'); }
+    catch(e){ toast(e.message); }
+  };
+  document.querySelectorAll('[data-vrimg]').forEach(el=>{ el.onchange=async()=>{
+    const f=el.files[0]; if(!f) return; const n=el.dataset.vrimg;
+    try{ const r=await vrLoadImage(f); const old=VR.img[n]; if(old&&old.url) URL.revokeObjectURL(old.url); VR.img[n]={...r, src:'upload', name:f.name}; VR.result=null; render(); }
+    catch(e){ toast(e.message); }
+  };});
+  document.querySelectorAll('[data-vraud]').forEach(el=>{ el.onchange=async()=>{
+    const f=el.files[0]; if(!f) return; const n=el.dataset.vraud;
+    try{ VR.aud[n]={buf:await vrLoadAudio(f), src:'upload', name:f.name}; VR.result=null; render(); }
+    catch(e){ toast(e.message); }
+  };});
+  document.querySelectorAll('[data-vrclear]').forEach(el=>{ el.onclick=e=>{
+    e.preventDefault(); e.stopPropagation(); if(VR.running) return;
+    const k=el.dataset.vrclear;
+    if(k==='bgm') VR.bgm=null;
+    else if(k.startsWith('img')){ const n=k.slice(3); if(VR.img[n]&&VR.img[n].url) URL.revokeObjectURL(VR.img[n].url); delete VR.img[n]; }
+    else if(k.startsWith('aud')) delete VR.aud[k.slice(3)];
+    VR.result=null; render();
+  };});
+  document.querySelectorAll('[data-vropt]').forEach(el=>{
+    const flip=()=>{ if(VR.running) return; const k=el.dataset.vropt; VR.opts[k]=!VR.opts[k]; render(); };
+    el.onclick=flip; el.onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); flip(); } };
+  });
+  const res=document.getElementById('vrRes'); if(res) res.onchange=()=>{ VR.opts.res=res.value; render(); };
+  const vol=document.getElementById('vrBgmVol'); if(vol) vol.onchange=()=>{ VR.opts.bgmVol=parseFloat(vol.value); };
+  const rec=document.getElementById('vrRec');
+  if(rec) rec.onclick=()=>{
+    if(AUTO.running){ toast('전자동 제작이 끝난 뒤 렌더링해주세요'); return; }
+    vrRun(pkg,true).catch(e=>{ VR.running=false; VR.mode=null; render(); alert('렌더링 실패\n\n'+e.message); });
+  };
+  const prev=document.getElementById('vrPrev');
+  if(prev) prev.onclick=()=>vrRun(pkg,false).catch(e=>{ VR.running=false; VR.mode=null; render(); toast(e.message); });
+  const stop=document.getElementById('vrStop'); if(stop) stop.onclick=()=>{ if(VR.cancel) VR.cancel(); };
+  const dl=document.getElementById('vrDl');
+  if(dl) dl.onclick=()=>{
+    const a=document.createElement('a'); a.href=VR.result.url; a.download=`완성영상_${safeName(pkg)}.${VR.result.ext}`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('완성 영상을 내려받았습니다');
+  };
+  const srt=document.getElementById('vrSrt');
+  if(srt) srt.onclick=()=>{ downloadBlob(subtitlesToSRT(VR.result.cues), `자막_렌더기준_${safeName(pkg)}.srt`); toast('영상 길이에 맞춘 자막을 내려받았습니다'); };
+}
+
 /* ===================== 무료 도구 워크플로 ===================== */
 /* Bing 이미지 크리에이터는 프롬프트를 URL로 미리 채울 수 있어 클릭 한 번으로 생성 화면까지 간다. */
 function bingCreateUrl(prompt){
@@ -1493,7 +1981,7 @@ function renderFreeWorkflow(pkg){
 
     <div class="free-block">
       <div class="free-head"><div class="fh-title">✂️ 마지막 — 편집해서 완성하기</div></div>
-      <div class="free-note">위에서 만든 이미지와 음성을 CapCut에 씬 순서대로 올리고, 아래 자막 파일을 불러오면 타이밍이 자동으로 맞춰집니다.</div>
+      <div class="free-note"><b>가장 쉬운 방법:</b> 아래 <b>🎬 영상 자동 렌더링</b>에 이미지·음성을 올리면 편집 없이 완성 영상이 나옵니다. 직접 다듬고 싶다면 CapCut에 씬 순서대로 올리고 자막 파일을 불러오세요.</div>
       <div class="free-tools">
         <a class="tool-link" href="https://www.capcut.com/ko-kr/" target="_blank" rel="noopener">🔗 CapCut 열기 (무료)</a>
         <a class="tool-link" href="https://www.canva.com/ko_kr/" target="_blank" rel="noopener">🔗 Canva — 썸네일용 (무료)</a>
@@ -1749,6 +2237,7 @@ function renderPackageHtml(pkg){
   return `
   ${renderFreeWorkflow(pkg)}
   ${renderAutoPanel(pkg)}
+  ${renderVideoRenderPanel(pkg)}
   ${renderGuideHtml(pkg)}
   <div class="ctrl-bar">
     <div class="cgroup"><label>씬 개수</label>
@@ -1937,11 +2426,11 @@ function renderPackageHtml(pkg){
 }
 function bindPackageEvents(pkg){
   const rebuild = async ()=>{
-    if(AUTO.running){ toast('자동 제작이 진행 중입니다.'); return; }
+    if(AUTO.running||VR.running){ toast(VR.running?'영상 렌더링이 진행 중입니다.':'자동 제작이 진행 중입니다.'); return; }
     const sc = parseInt(document.getElementById('sceneSel').value);
     const du = parseInt(document.getElementById('durSel').value);
-    if(AUTO.images.length||AUTO.audios.length){
-      if(!confirm('씬 구성을 바꾸면 이미 생성한 이미지·음성이 대본과 어긋납니다.\n생성 결과물을 지우고 다시 만들까요?')){ render(); return; }
+    if(AUTO.images.length||AUTO.audios.length||Object.keys(VR.img).length||Object.keys(VR.aud).length){
+      if(!confirm('씬 구성을 바꾸면 이미 생성·업로드한 이미지·음성이 대본과 어긋납니다.\n생성 결과물을 지우고 다시 만들까요?')){ render(); return; }
     }
     resetAuto();
     toast('대본 재생성 중...');
@@ -1990,6 +2479,7 @@ function bindPackageEvents(pkg){
   });
 
   bindAutoEvents(pkg);
+  bindVideoRenderEvents(pkg);
 
   /* --- 초보자 가이드 --- */
   const bsw=document.getElementById('beginnerSwitch');
